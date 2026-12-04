@@ -204,3 +204,23 @@ export async function loadRadarAverages(level, id, scope = RADAR_SCOPES.AMS, dep
 
   throw new Error(`Nível de radar desconhecido: ${level}`);
 }
+
+/**
+ * Partilha a promessa de `fn` entre chamadas com a mesma chave, para que dois radares montados ao
+ * mesmo tempo não repitam o mesmo pedido. Uma promessa rejeitada sai da cache.
+ */
+export function memoizeAsync(fn, keyFn = (arg) => String(arg)) {
+  const cache = new Map();
+  return (...args) => {
+    const key = keyFn(...args);
+    if (cache.has(key)) return cache.get(key);
+    const promise = Promise.resolve()
+      .then(() => fn(...args))
+      .catch((error) => {
+        cache.delete(key);
+        throw error;
+      });
+    cache.set(key, promise);
+    return promise;
+  };
+}

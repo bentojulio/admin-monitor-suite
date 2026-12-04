@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { headersBarLine } from "../../../components/BarLineGraph/table.config.jsx";
 import { buildGlobalAnalyticsView } from "../../../utils/utils.js";
 import { downloadAnalyticsExport } from "../../../services/analytics.js";
-const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
+const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy, radarDeps }) => {
     const navigate = useNavigate();
       const [listItems, setListItems] = useState([]);
       const [listItemsGlobal, setListItemsGlobal] = useState([]);
@@ -43,7 +43,8 @@ const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
     });
     const { t } = useTranslation();
     // Média da nota por diretoria, só com diretórios do observatório (bloco observatory de /analytics/directory/{id}).
-    const radar = useRadarAverages("global", null, "observatory");
+    // radarDeps (opcional) partilha os pedidos com a aba AMS, montada ao mesmo tempo.
+    const radar = useRadarAverages("global", null, "observatory", radarDeps ? { deps: radarDeps } : undefined);
     const totalDirectories = directoriesCount ?? (radar.loading || radar.error ? null : radar.total);
     useEffect(() => {
         const fetchData = async () => {

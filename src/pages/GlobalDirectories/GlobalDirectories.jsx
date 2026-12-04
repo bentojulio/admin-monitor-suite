@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Breadcrumb, Tabs } from "@a12e/accessmonitor-ds";
 import "./style.users.css";
 import { Link } from "react-router-dom";
@@ -15,9 +15,13 @@ import TabGlobalAMS from "./components/TabGlobalAMS.jsx";
 import { TabGlobalObservatory } from "./components/TabGlobalObservatory.jsx";
 import { barOptionsDark } from "../Websites/table.config.jsx";
 import { useTranslation } from 'react-i18next';
+import { createSharedRadarDeps } from "../../hooks/useRadarAverages";
 const GlobalDirectories = () => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  // O Tabs do DS monta as duas abas ao mesmo tempo: os radares AMS e Observatório partilham a
+  // listagem de diretórios e cada /analytics/directory/{id}, em vez de os pedirem duas vezes.
+  const radarDeps = useMemo(() => createSharedRadarDeps(), []);
   const [statsTitle] = useState([
 
     { subtitle: 'Sítios Web', subtitle2: "" },
@@ -48,6 +52,7 @@ const tabs = [
     title: "AMS",
     component: <TabGlobalAMS 
         theme={theme}
+        radarDeps={radarDeps}
         columnsOptionsBar={columnsOptionsBar}
         barDataCopy={barDataCopy}
         barOptionsCopy={theme === "light" ? barOptionsCopy : barOptionsDark}
@@ -62,6 +67,7 @@ const tabs = [
     title: "Observatório",
     component: <TabGlobalObservatory  
         theme={theme}
+        radarDeps={radarDeps}
         columnsOptionsBar={columnsOptionsBar}
         barDataCopy={barDataCopy}
         barOptionsCopy={theme === "light" ? barOptionsCopy : barOptionsDark}

@@ -15,7 +15,8 @@ import { useTranslation } from "react-i18next";
 import { buildGlobalAnalyticsView } from "../../../utils/utils.js";
 import { downloadAnalyticsExport } from "../../../services/analytics.js";
 const TabGlobalAMS = ({
-  theme
+  theme,
+  radarDeps
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -104,7 +105,8 @@ const TabGlobalAMS = ({
   }, [t]);
 
   // Média da nota por diretoria: /directories + /analytics/directory/{id} (bloco ams).
-  const radar = useRadarAverages("global", null, "ams");
+  // radarDeps (opcional) partilha os pedidos com a aba Observatório, montada ao mesmo tempo.
+  const radar = useRadarAverages("global", null, "ams", radarDeps ? { deps: radarDeps } : undefined);
   const totalDirectories = directoriesCount ?? (radar.loading || radar.error ? null : radar.total);
 
   useEffect(() => {

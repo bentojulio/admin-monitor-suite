@@ -6,7 +6,7 @@ import { Button, Breadcrumb, SortingTable, Tabs } from "@a12e/accessmonitor-ds";
 import "./style.users.css";
 import { Bar } from "react-chartjs-2";
 import { RadarAveragesChart } from "../../components/RadarAveragesChart";
-import { useRadarAverages } from "../../hooks/useRadarAverages";
+import { useRadarAverages, RADAR_ID_STATUS } from "../../hooks/useRadarAverages";
 import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 import {
   barData,
@@ -50,6 +50,9 @@ const ViewDirectoriesComponent = () => {
   // Same server-side listing logic as the Websites page (src/pages/Websites/index.jsx),
   // just scoped to this directory via filters[directoryId].
   const [directoryId, setDirectoryId] = useState(null);
+  // Resolução do id a partir do nome da rota: pending, resolved (com ou sem id) ou error.
+  const [directoryIdStatus, setDirectoryIdStatus] = useState(RADAR_ID_STATUS.PENDING);
+  const [directoryIdError, setDirectoryIdError] = useState(null);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(50);
@@ -76,7 +79,10 @@ const ViewDirectoriesComponent = () => {
   const [, setWebsitesError] = useState(null);
   const [, setHasInitialLoad] = useState(false);
   // Média da nota por website: /websites?filters[directoryId] + /analytics/website/{id} (bloco ams).
-  const radar = useRadarAverages("directory", directoryId, "ams");
+  const radar = useRadarAverages("directory", directoryId, "ams", {
+    idStatus: directoryIdStatus,
+    idError: directoryIdError,
+  });
 
   useEffect(() => {
     const currentPath = location.pathname;
@@ -124,12 +130,15 @@ const ViewDirectoriesComponent = () => {
     const resolve = async () => {
       setIsLoadingWebsites(true);
       setWebsitesError(null);
+      setDirectoryIdStatus(RADAR_ID_STATUS.PENDING);
+      setDirectoryIdError(null);
       setCurrentPage(1);
       setSearch("");
       try {
         const id = await resolveDirectoryId();
         if (isCancelled) return;
         setDirectoryId(id);
+        setDirectoryIdStatus(RADAR_ID_STATUS.RESOLVED);
         if (!id) {
           setData([]);
           setTotalItems(0);
@@ -137,6 +146,10 @@ const ViewDirectoriesComponent = () => {
         }
       } catch (error) {
         console.error("Error resolving directory:", error);
+        if (isCancelled) return;
+        setDirectoryId(null);
+        setDirectoryIdError(error);
+        setDirectoryIdStatus(RADAR_ID_STATUS.ERROR);
         setWebsitesError('Erro ao carregar dados do diretório');
         setIsLoadingWebsites(false);
       }
