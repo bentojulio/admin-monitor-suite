@@ -1,3 +1,4 @@
+import qs from "qs";
 import { api } from "../config/api";
 
 const toPositiveIds = (ids = []) => {
@@ -89,4 +90,16 @@ export const getUpdateWebsiteUrlErrorKey = (error) => {
     case 409: return "WEBSITES_PAGE.URL.update_conflict";
     default: return "WEBSITES_PAGE.URL.update_error";
   }
+};
+
+/**
+ * GET /v2/websites?pagination[limit]=&pagination[page]=&filters[...]=&sorts[...]=
+ * (ex.: filters[directoryId] para os sítios web de um diretório, como em ViewDirectories).
+ * Responde { data: [{ id, title, baseUrl, ... }], pagination: { totalItems, ... } }, sem nota.
+ */
+export const listWebsites = ({ page = 1, limit = 100, filters, sorts } = {}) => {
+  const query = { pagination: { limit, page } };
+  if (filters && Object.keys(filters).length > 0) query.filters = filters;
+  if (sorts && Object.keys(sorts).length > 0) query.sorts = sorts;
+  return api.get(`/websites?${qs.stringify(query)}`);
 };

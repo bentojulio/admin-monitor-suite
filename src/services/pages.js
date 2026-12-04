@@ -1,3 +1,4 @@
+import qs from "qs";
 import { api } from "../config/api";
 
 /**
@@ -100,4 +101,16 @@ export const getObservatoryFeedback = ({ shown, hidden, failed }) => {
   if (hidden > 0) parts.push(`${hidden} página(s) deixaram de ser mostradas no observatório.`);
   if (failed > 0) parts.push(`Não foi possível atualizar ${failed} página(s). Tente novamente.`);
   return parts.join(" ");
+};
+
+/**
+ * GET /v2/pages?pagination[limit]=&pagination[page]=&filters[websiteId]=&sorts[...]=
+ * Responde { data: [{ id, url, websiteId, evaluation: { score, createdAt, A, AA, AAA, tagCount } | null }],
+ * pagination: { totalItems, ... } }. `evaluation` é a última avaliação da página.
+ */
+export const listPages = ({ page = 1, limit = 100, filters, sorts } = {}) => {
+  const query = { pagination: { limit, page } };
+  if (filters && Object.keys(filters).length > 0) query.filters = filters;
+  if (sorts && Object.keys(sorts).length > 0) query.sorts = sorts;
+  return api.get(`/pages?${qs.stringify(query)}`);
 };

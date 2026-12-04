@@ -33,3 +33,12 @@ export const downloadAnalyticsExport = async (options) => {
   const fallback = `analytics-${resource}${entityId ? `-${entityId}` : ""}.${format}`;
   saveAs(response.data, filenameFromHeaders(response.headers, fallback));
 };
+
+/**
+ * GET /v2/analytics/directory/{directoryId}: { data: { ams, observatory } }, cada bloco com
+ * score (nota média), total_pages_evaluated, scoreDistributionFrequency, etc.
+ */
+export const getDirectoryAnalytics = (directoryId) => api.get(`/analytics/directory/${directoryId}`);
+
+/** GET /v2/analytics/website/{websiteId}: mesmo formato que o do diretório. */
+export const getWebsiteAnalytics = (websiteId) => api.get(`/analytics/website/${websiteId}`);
