@@ -14,6 +14,9 @@ import { setRootNavigationContext } from "../../utils/navigation";
 import { useUniqueCheckboxSelection } from "../../hooks/useUniqueCheckboxSelection";
 import { usePermissions } from "../../context/AuthContext";
 import { filterEditColumn } from "../../utils/permissions";
+import { deletePagesOfContainers, getDeletePagesOfContainersFeedback } from "../../services/pages";
+import { useConfirmedBulkAction } from "../../hooks/useConfirmedBulkAction";
+import { ConfirmDeletePagesModal } from "../../components/ConfirmDeletePagesModal";
 
 const EntitiesList = () => {
   const location = useLocation();
@@ -31,6 +34,7 @@ const EntitiesList = () => {
   const [showModal, setShowModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackRole, setFeedbackRole] = useState(null);
 
   useEffect(() => {
     const currentPath = location.pathname;
@@ -110,20 +114,39 @@ const EntitiesList = () => {
     setShowFeedbackModal(true);
   };
 
-  const handleDeletePagesEntities = async () => {
-    if (!canDelete) return;
-    const entitiesId = checkboxesSelected.map(item => item.id);
-    const response = await api.post(`/entity/pages/deleteBulk`, { entitiesId });
-    if (response.status === 201 || response.status === 200) {
-      setFeedbackMessage("Páginas eliminadas com sucesso!");
-      setCheckboxesSelected([]);
-      setSearch("");
+  const closeFeedbackModal = () => {
+    setShowFeedbackModal(false);
+    setFeedbackRole(null);
+  };
+
+  // Eliminar as páginas dos sítios web dos itens selecionados: GET /websites?filters[...] + GET /pages + DELETE /pages.
+  const deletePagesAction = useConfirmedBulkAction({
+    run: () => deletePagesOfContainers("institution", checkboxesSelected.map((item) => item.id)),
+    getFeedback: getDeletePagesOfContainersFeedback,
+    errorKey: "PAGES_DELETE.error",
+    onSettled: async (result) => {
+      // O refresh limpa a seleção; voltam a ficar selecionados só os itens que falharam.
+      const failedIds = new Set((result?.containers?.failed ?? []).map((f) => f.id));
+      const keep = result ? checkboxesSelected.filter((item) => failedIds.has(Number(item.id))) : checkboxesSelected;
       await fetchData(currentPage, itemsPerPage, search);
+      setCheckboxesSelected(keep);
+    },
+    onFeedback: ({ key, params, role }) => {
+      setFeedbackMessage(t(key, params));
+      setFeedbackRole(role);
       setShowFeedbackModal(true);
-    } else {
-      setFeedbackMessage("Ocorreu um erro ao eliminar as páginas.");
+    },
+  });
+
+  const handleDeletePagesEntities = () => {
+    if (!canDelete) return;
+    if (checkboxesSelected.length === 0) {
+      setFeedbackMessage(t("PAGES_DELETE.none_selected_institution"));
+      setFeedbackRole("alert");
       setShowFeedbackModal(true);
+      return;
     }
+    deletePagesAction.open();
   };
 
   const handleReevaluateEntities = async () => {
@@ -236,7 +259,7 @@ const EntitiesList = () => {
             icon={"AMA-Adicionar-Line"}
             className="btn-primary"
             onClick={handleDeletePagesEntities}
-            disabled={checkboxesSelected.length === 0}
+            disabled={checkboxesSelected.length === 0 || deletePagesAction.isRunning}
           />
           <Button
             darkTheme={theme}
@@ -263,17 +286,24 @@ const EntitiesList = () => {
             onClick={handleReevaluateEntities}
           />
         </Modal>
+        <ConfirmDeletePagesModal
+          isOpen={deletePagesAction.isConfirmOpen}
+          message={t("PAGES_DELETE.confirm_institution", { count: checkboxesSelected.length })}
+          isDeleting={deletePagesAction.isRunning}
+          onConfirm={deletePagesAction.confirm}
+          onCancel={deletePagesAction.close}
+        />
         <Modal
           isOpen={showFeedbackModal}
-          onRequestClose={() => setShowFeedbackModal(false)}
+          onRequestClose={closeFeedbackModal}
           title="Entidades"
         >
-          <p>{feedbackMessage}</p>
+          <p role={feedbackRole || undefined}>{feedbackMessage}</p>
           <Button
             darkTheme={theme}
             text="OK"
             className="btn-primary"
-            onClick={() => setShowFeedbackModal(false)}
+            onClick={closeFeedbackModal}
           />
         </Modal>
       </div>

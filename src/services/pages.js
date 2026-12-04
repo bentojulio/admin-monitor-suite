@@ -1,6 +1,7 @@
 import qs from "qs";
 import { api } from "../config/api";
 import { chunk, fetchAllPaginated, MAX_PAGE_LIMIT, settleWithConcurrency } from "../utils/concurrency";
+import { listWebsites } from "./websites";
 
 /**
  * Normaliza ids de página para inteiros positivos, sem duplicados.
@@ -131,7 +132,7 @@ export const listAllPageIdsOfWebsite = async (websiteId) => {
 };
 
 /**
- * Elimina todas as páginas dos sítios web indicados (substitui o POST /website/pages/deleteBulk, que já não existe).
+ * Elimina todas as páginas dos sítios web indicados (substitui o antigo pedido em lote por sítio web, que já não existe na v2).
  * Para cada sítio web lê os ids com GET /pages?filters[websiteId]= e chama DELETE /pages { pageIds } em blocos
  * de PAGES_DELETE_CHUNK_SIZE. O servidor retira o contexto AMS; a página só desaparece de vez se não estiver
  * noutro contexto (MyMonitor, StudyMonitor).
@@ -176,4 +177,68 @@ export const getDeletePagesOfWebsitesFeedback = ({ total = 0, succeeded = [], fa
     return { key: "PAGES_DELETE.error", params: {}, role: "alert" };
   }
   return { key: "PAGES_DELETE.partial", params: { failed: failed.length, total }, role: "alert" };
+};
+
+/**
+ * Filtro de GET /v2/websites para cada tipo de contentor (WebsiteFilterDTO do monitor-server develop-v2:
+ * filters[tagId], filters[directoryId], filters[institutionId]).
+ */
+export const CONTAINER_WEBSITE_FILTERS = Object.freeze({
+  tag: "tagId",
+  directory: "directoryId",
+  institution: "institutionId",
+});
+
+/** Ids de todos os sítios web de uma categoria, diretório ou entidade, com GET /websites paginado. */
+export const listAllWebsiteIdsOfContainer = async (kind, containerId) => {
+  const filter = CONTAINER_WEBSITE_FILTERS[kind];
+  if (!filter) throw new Error(`listAllWebsiteIdsOfContainer: unknown kind "${kind}"`);
+  const websites = await fetchAllPaginated(
+    ({ page, limit }) => listWebsites({ page, limit, filters: { [filter]: containerId } }),
+    { limit: MAX_PAGE_LIMIT }
+  );
+  return normalizePageIds(websites.map((website) => website?.id));
+};
+
+/**
+ * Elimina todas as páginas dos sítios web de categorias, diretórios ou entidades (substitui os
+ * pedidos em lote por categoria, diretório e entidade, que já não existem na v2).
+ * Resolve os sítios web de cada contentor, tira os repetidos e chama deletePagesOfWebsites.
+ *
+ * Nunca rejeita por falha parcial. Devolve o resultado de deletePagesOfWebsites com
+ * `containers: { kind, total, succeeded: number[], failed: [{ id, error }] }`. Um contentor falha se não
+ * for possível listar os seus sítios web ou se as páginas de algum deles não forem eliminadas.
+ */
+export const deletePagesOfContainers = async (kind, ids, { concurrency = PAGES_DELETE_CONCURRENCY } = {}) => {
+  if (!CONTAINER_WEBSITE_FILTERS[kind]) throw new Error(`deletePagesOfContainers: unknown kind "${kind}"`);
+  const containerIds = normalizePageIds(ids);
+  const resolved = await settleWithConcurrency(containerIds, concurrency, (id) =>
+    listAllWebsiteIdsOfContainer(kind, id)
+  );
+  const websiteIds = [...new Set(resolved.succeeded.flatMap(({ value }) => value))];
+  const result = await deletePagesOfWebsites(websiteIds, { concurrency });
+
+  const websiteErrors = new Map(result.failed.map(({ websiteId, error }) => [websiteId, error]));
+  const succeeded = [];
+  const failed = resolved.failed.map(({ item, error }) => ({ id: item, error }));
+  for (const { item, value } of resolved.succeeded) {
+    const failedWebsite = value.find((websiteId) => websiteErrors.has(websiteId));
+    if (failedWebsite === undefined) succeeded.push(item);
+    else failed.push({ id: item, error: websiteErrors.get(failedWebsite) });
+  }
+  // Mantém a ordem da seleção.
+  failed.sort((a, b) => containerIds.indexOf(a.id) - containerIds.indexOf(b.id));
+
+  return { ...result, containers: { kind, total: containerIds.length, succeeded, failed } };
+};
+
+/** Mensagem para o resultado de deletePagesOfContainers: { key, params, role }. */
+export const getDeletePagesOfContainersFeedback = (result = {}) => {
+  const { kind, total = 0, succeeded = [], failed = [] } = result.containers ?? {};
+  if (failed.length === 0) return getDeletePagesOfWebsitesFeedback({ ...result, failed: [] });
+  if (succeeded.length === 0) {
+    if (failed.some((f) => isForbidden(f.error))) return { key: "PAGES_DELETE.forbidden", params: {}, role: "alert" };
+    return { key: "PAGES_DELETE.error", params: {}, role: "alert" };
+  }
+  return { key: `PAGES_DELETE.partial_${kind}`, params: { failed: failed.length, total }, role: "alert" };
 };

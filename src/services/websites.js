@@ -13,7 +13,7 @@ const toPositiveIds = (ids = []) => {
 /**
  * DELETE /v2/websites com body { "websiteIds": [<ids>] }, como no pedido "website > Delete Websites" da v5.
  * Um só pedido para todos os sítios web selecionados (ARTE-28); substitui
- * POST /website/deleteBulk e os DELETE /websites/:id um a um.
+ * o antigo pedido de eliminação em lote e os DELETE /websites/:id um a um.
  */
 export const deleteWebsites = (ids) => {
   const websiteIds = toPositiveIds(ids);

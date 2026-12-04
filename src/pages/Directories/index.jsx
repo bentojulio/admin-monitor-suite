@@ -12,6 +12,9 @@ import { Modal } from "../../components/Modal";
 import { setRootNavigationContext } from "../../utils/navigation";
 import { usePermissions } from "../../context/AuthContext";
 import { filterEditColumn } from "../../utils/permissions";
+import { deletePagesOfContainers, getDeletePagesOfContainersFeedback } from "../../services/pages";
+import { useConfirmedBulkAction } from "../../hooks/useConfirmedBulkAction";
+import { ConfirmDeletePagesModal } from "../../components/ConfirmDeletePagesModal";
 
 const DirectoriesList = () => {
   const { theme } = useTheme();
@@ -29,6 +32,7 @@ const DirectoriesList = () => {
   const [showModal, setShowModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackRole, setFeedbackRole] = useState(null);
 
   useEffect(() => {
     const currentPath = location.pathname;
@@ -109,15 +113,39 @@ const DirectoriesList = () => {
     setShowFeedbackModal(true);
   };
 
-  const handleDeleteDirectoriesPage = async () => {
-    if (!canDelete) return;
-    const response = await api.post(`/directory/pages/deleteBulk`, {
-      directoriesId: checkboxesSelected
-    });
-    if (response.status === 200) {
-      setCheckboxesSelected([]);
+  const closeFeedbackModal = () => {
+    setShowFeedbackModal(false);
+    setFeedbackRole(null);
+  };
+
+  // Eliminar as páginas dos sítios web dos itens selecionados: GET /websites?filters[...] + GET /pages + DELETE /pages.
+  const deletePagesAction = useConfirmedBulkAction({
+    run: () => deletePagesOfContainers("directory", checkboxesSelected.map((item) => item.id)),
+    getFeedback: getDeletePagesOfContainersFeedback,
+    errorKey: "PAGES_DELETE.error",
+    onSettled: async (result) => {
+      // O refresh limpa a seleção; voltam a ficar selecionados só os itens que falharam.
+      const failedIds = new Set((result?.containers?.failed ?? []).map((f) => f.id));
+      const keep = result ? checkboxesSelected.filter((item) => failedIds.has(Number(item.id))) : checkboxesSelected;
       await fetchData(currentPage, itemsPerPage, searchTerm);
+      setCheckboxesSelected(keep);
+    },
+    onFeedback: ({ key, params, role }) => {
+      setFeedbackMessage(t(key, params));
+      setFeedbackRole(role);
+      setShowFeedbackModal(true);
+    },
+  });
+
+  const handleDeleteDirectoriesPage = () => {
+    if (!canDelete) return;
+    if (checkboxesSelected.length === 0) {
+      setFeedbackMessage(t("PAGES_DELETE.none_selected_directory"));
+      setFeedbackRole("alert");
+      setShowFeedbackModal(true);
+      return;
     }
+    deletePagesAction.open();
   };
 
   const handleReevaluatePages = async () => {
@@ -227,7 +255,7 @@ const DirectoriesList = () => {
             icon={"AMA-Adicionar-Line"}
             className="btn-primary"
             onClick={handleDeleteDirectoriesPage}
-            disabled={checkboxesSelected.length === 0}
+            disabled={checkboxesSelected.length === 0 || deletePagesAction.isRunning}
           />
           )}
           {canDelete && (
@@ -255,17 +283,24 @@ const DirectoriesList = () => {
             onClick={handleReevaluatePages}
           />
         </Modal>
+        <ConfirmDeletePagesModal
+          isOpen={deletePagesAction.isConfirmOpen}
+          message={t("PAGES_DELETE.confirm_directory", { count: checkboxesSelected.length })}
+          isDeleting={deletePagesAction.isRunning}
+          onConfirm={deletePagesAction.confirm}
+          onCancel={deletePagesAction.close}
+        />
         <Modal
           isOpen={showFeedbackModal}
-          onRequestClose={() => setShowFeedbackModal(false)}
+          onRequestClose={closeFeedbackModal}
           title="Diretórios"
         >
-          <p>{feedbackMessage}</p>
+          <p role={feedbackRole || undefined}>{feedbackMessage}</p>
           <Button
             darkTheme={theme}
             text="OK"
             className="btn-primary"
-            onClick={() => setShowFeedbackModal(false)}
+            onClick={closeFeedbackModal}
           />
         </Modal>
       </div>

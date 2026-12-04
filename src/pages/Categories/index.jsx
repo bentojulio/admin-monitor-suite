@@ -13,6 +13,9 @@ import { setRootNavigationContext } from "../../utils/navigation";
 import { usePermissions } from "../../context/AuthContext";
 import { filterEditColumn } from "../../utils/permissions";
 import { crawlTags, getCrawlTagsFeedback } from "../../services/discovery";
+import { deletePagesOfContainers, getDeletePagesOfContainersFeedback } from "../../services/pages";
+import { useConfirmedBulkAction } from "../../hooks/useConfirmedBulkAction";
+import { ConfirmDeletePagesModal } from "../../components/ConfirmDeletePagesModal";
 
 const CategoriesList = () => {
   const { theme } = useTheme();
@@ -84,18 +87,34 @@ const CategoriesList = () => {
     setCurrentPage(1);
   };
 
-  const handleDeletePagesCategories = async () => {
-    if (!canDelete) return;
-    const categoriesId = checkboxesSelected.map(item => item.id);
-    const response = await api.post(`/tag/pages/deleteBulk`, { tagsId: categoriesId });
-    if (response.status === 201 || response.status === 200) {
-      setFeedbackMessage("Páginas eliminadas com sucesso!");
-      setCheckboxesSelected([]);
+  // Eliminar as páginas dos sítios web dos itens selecionados: GET /websites?filters[...] + GET /pages + DELETE /pages.
+  const deletePagesAction = useConfirmedBulkAction({
+    run: () => deletePagesOfContainers("tag", checkboxesSelected.map((item) => item.id)),
+    getFeedback: getDeletePagesOfContainersFeedback,
+    errorKey: "PAGES_DELETE.error",
+    onSettled: async (result) => {
+      // O refresh limpa a seleção; voltam a ficar selecionados só os itens que falharam.
+      const failedIds = new Set((result?.containers?.failed ?? []).map((f) => f.id));
+      const keep = result ? checkboxesSelected.filter((item) => failedIds.has(Number(item.id))) : checkboxesSelected;
       await fetchData(currentPage, itemsPerPage, searchTerm);
-    } else {
-      setFeedbackMessage("Ocorreu um erro ao eliminar as páginas.");
+      setCheckboxesSelected(keep);
+    },
+    onFeedback: ({ key, params, role }) => {
+      setFeedbackMessage(t(key, params));
+      setFeedbackRole(role);
+      setShowFeedbackModal(true);
+    },
+  });
+
+  const handleDeletePagesCategories = () => {
+    if (!canDelete) return;
+    if (checkboxesSelected.length === 0) {
+      setFeedbackMessage(t("PAGES_DELETE.none_selected_tag"));
+      setFeedbackRole("alert");
+      setShowFeedbackModal(true);
+      return;
     }
-    setShowFeedbackModal(true);
+    deletePagesAction.open();
   };
 
   const handleDeleteCategories = async () => {
@@ -269,7 +288,7 @@ const CategoriesList = () => {
             icon={"AMA-Adicionar-Line"}
             className="btn-primary"
             onClick={handleDeletePagesCategories}
-            disabled={checkboxesSelected.length === 0}
+            disabled={checkboxesSelected.length === 0 || deletePagesAction.isRunning}
           />
           )}
           {canDelete && (
@@ -298,6 +317,13 @@ const CategoriesList = () => {
           onClick={handleReevaluateCategories}
         />
       </Modal>
+      <ConfirmDeletePagesModal
+        isOpen={deletePagesAction.isConfirmOpen}
+        message={t("PAGES_DELETE.confirm_tag", { count: checkboxesSelected.length })}
+        isDeleting={deletePagesAction.isRunning}
+        onConfirm={deletePagesAction.confirm}
+        onCancel={deletePagesAction.close}
+      />
       <Modal
         isOpen={showFeedbackModal}
         onRequestClose={closeFeedbackModal}
