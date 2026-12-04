@@ -7,7 +7,8 @@ import "./style.users.css";
 import "../../components/AccessibleBarChart/AccessibleBarChart.css";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Bar } from "react-chartjs-2";
-import { ScoreDistributionRadar } from "../../components/ScoreDistributionRadar";
+import { RadarAveragesChart } from "../../components/RadarAveragesChart";
+import { useRadarAverages } from "../../hooks/useRadarAverages";
 import { AccessibleBarChart } from "../../components/AccessibleBarChart";
 import ContentListPages from "../Pages/components/ContentListPage.jsx";
 import { barOptionsDark, barOptions } from "./table.config.jsx";
@@ -158,6 +159,8 @@ const ViewWebSitesComponent = () => {
   const { t } = useTranslation();
   const { canEdit, canDelete } = usePermissions();
   const { websiteName, id } = useParams();
+  // Média da nota por página: /pages?filters[websiteId] (evaluation.score da última avaliação).
+  const radar = useRadarAverages("website", id, "ams");
   const { theme } = useTheme();
   const location = useLocation();
   const [breadcrumbs, setBreadcrumbs] = useState([
@@ -794,7 +797,7 @@ const ViewWebSitesComponent = () => {
         />
       </div>
       <div className="mt-5 bg-white p-4">
-        <h2 className="mb-4">Mancha Gráfica da Acessibilidade</h2>
+        <h2 className="mb-4">{t("RADAR_AVERAGES.title_pages")}</h2>
         <Button
           darkTheme={theme}
           text="Ir para a lista de páginas do sítio web"
@@ -805,7 +808,14 @@ const ViewWebSitesComponent = () => {
             el?.focus({ preventScroll: true });
           }}
         />
-        <ScoreDistributionRadar dataListBar={dataListBar} theme={theme} caption="Mancha gráfica da acessibilidade — número de páginas por nota das páginas do sítio web" />
+        <RadarAveragesChart
+          items={radar.items}
+          loading={radar.loading}
+          error={radar.error}
+          theme={theme}
+          caption={t("RADAR_AVERAGES.caption_website", { websiteName })}
+          nameColumn={t("RADAR_AVERAGES.column_page")}
+        />
       </div>
       <div className="mt-5 bg-white p-4 d-flex flex-column gap-4">
         <h2 className="mb-4">Top 5 dos erros mais frequentes por nível de conformidade

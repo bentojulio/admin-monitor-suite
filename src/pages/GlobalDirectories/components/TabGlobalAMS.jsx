@@ -4,7 +4,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Button, SortingTable, Tabs } from "@a12e/accessmonitor-ds";
 import { useNavigate } from "react-router-dom";
-import { ScoreDistributionRadar } from "../../../components/ScoreDistributionRadar";
+import { RadarAveragesChart } from "../../../components/RadarAveragesChart";
+import { useRadarAverages } from "../../../hooks/useRadarAverages";
 import { AccessibleBarChart } from "../../../components/AccessibleBarChart";
 import { detailsTableHeaders, columnsOptionsDetails, ariaLabels } from "../../Directories/table.config.jsx";
 import Indicators from "../../../components/Indicators/index.jsx";
@@ -58,7 +59,7 @@ const TabGlobalAMS = ({
     ]
   });
   const [dataListBar, setDataListBar] = useState([]);
-  const [directories, setDirectories] = useState([]);
+  const [directoriesCount, setDirectoriesCount] = useState(null);
   const [initialDataListDetails, setInitialDataListDetails] = useState([]);
   const [initialDataListDetailsBad, setInitialDataListDetailsBad] = useState([]);
   const [initialSuccessCriteriaSuccess, setInitialSuccessCriteriaSuccess] = useState([]);
@@ -68,7 +69,9 @@ const TabGlobalAMS = ({
   const fetchDataGlobalAMS = useCallback(async () => {
     try {
         const response = await api.get('/analytics/global');
-        const view = buildGlobalAnalyticsView(response.data.data.ams, t);
+        const ams = response.data.data.ams;
+        const view = buildGlobalAnalyticsView(ams, t);
+        setDirectoriesCount(ams?.directoriesCount ?? null);
 
         setInitialListItems(view.listItems);
         setInitialListItemsGlobal(view.listItemsGlobal);
@@ -100,29 +103,19 @@ const TabGlobalAMS = ({
       }
   }, [t]);
 
-  // Nº de diretórios — mantido no endpoint antigo,
-  // pois /analytics/global não devolve indicadores por diretório.
-  const fetchDirectoriesRadar = useCallback(async () => {
-      try {
-        const response = await api.get('/totals');
-        const indicators = response.data.result;
-        const directoriesKeys = Object.keys(indicators.directoryAverageScores);
-        setDirectories(directoriesKeys);
-      } catch (err) {
-        console.log(err);
-      }
-  }, []);
+  // Média da nota por diretoria: /directories + /analytics/directory/{id} (bloco ams).
+  const radar = useRadarAverages("global", null, "ams");
+  const totalDirectories = directoriesCount ?? (radar.loading || radar.error ? null : radar.total);
 
   useEffect(() => {
     fetchDataGlobalAMS();
-    fetchDirectoriesRadar();
 
     return () => {
       if (workerRef.current) {
         workerRef.current.terminate();
       }
     };
-  }, [fetchDataGlobalAMS, fetchDirectoriesRadar]);
+  }, [fetchDataGlobalAMS]);
 
   const handleExportCSV = async () => {
     try {
@@ -136,8 +129,9 @@ const TabGlobalAMS = ({
     <div>
       <h2>AMS</h2>
       <p>
-        Abaixo encontra a listagem de todos os Directórios registados no AdminMonitorSuite,
-        num total de {directories.length} diretórios.
+        {totalDirectories != null
+          ? t("GLOBAL_TABS.directories_total", { count: totalDirectories })
+          : t("GLOBAL_TABS.directories_total_unknown")}
       </p>
 
       {error && <div className="alert alert-danger">Erro: {error}</div>}
@@ -211,14 +205,21 @@ const TabGlobalAMS = ({
       </div>
 
       <div className="mt-5 bg-white p-4">
-        <h3 className="mb-4">Mancha Gráfica da Acessibilidade</h3>
+        <h3 className="mb-4">{t("RADAR_AVERAGES.title_directories")}</h3>
         <Button
           darkTheme={theme}
           text="Ir para a lista de sítios web"
           className="btn-primary mb-4"
           onClick={() => navigate("/dashboard/websites")}
         />
-        <ScoreDistributionRadar dataListBar={dataListBar} theme={theme} caption="Mancha gráfica da acessibilidade — frequência de páginas por nota (AMS)" />
+        <RadarAveragesChart
+          items={radar.items}
+          loading={radar.loading}
+          error={radar.error}
+          theme={theme}
+          caption={t("RADAR_AVERAGES.caption_global_ams")}
+          nameColumn={t("RADAR_AVERAGES.column_directory")}
+        />
       </div>
 
       <div className="mt-5 bg-white p-4">

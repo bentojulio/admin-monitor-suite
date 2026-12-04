@@ -5,7 +5,8 @@ import qs from "qs";
 import { Button, Breadcrumb, SortingTable, Tabs } from "@a12e/accessmonitor-ds";
 import "./style.users.css";
 import { Bar } from "react-chartjs-2";
-import { ScoreDistributionRadar } from "../../components/ScoreDistributionRadar";
+import { RadarAveragesChart } from "../../components/RadarAveragesChart";
+import { useRadarAverages } from "../../hooks/useRadarAverages";
 import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 import {
   barData,
@@ -74,6 +75,8 @@ const ViewDirectoriesComponent = () => {
   const [isProcessingStats, setIsProcessingStats] = useState(true);
   const [, setWebsitesError] = useState(null);
   const [, setHasInitialLoad] = useState(false);
+  // Média da nota por website: /websites?filters[directoryId] + /analytics/website/{id} (bloco ams).
+  const radar = useRadarAverages("directory", directoryId, "ams");
 
   useEffect(() => {
     const currentPath = location.pathname;
@@ -469,7 +472,7 @@ const ViewDirectoriesComponent = () => {
       </div>
 
       <div className="mt-5 bg-white p-4">
-        <h2 className="mb-4">Mancha Gráfica da Acessibilidade</h2>
+        <h2 className="mb-4">{t("RADAR_AVERAGES.title_websites")}</h2>
         <Button
           darkTheme={theme}
           text="Ir para a lista de sítios web do diretório"
@@ -480,11 +483,14 @@ const ViewDirectoriesComponent = () => {
             el?.focus({ preventScroll: true });
           }}
         />
-        {isProcessingStats ? (
-          <p className="text-muted">A preparar gráfico radar...</p>
-        ) : (
-          <ScoreDistributionRadar dataListBar={dataListBar} theme={theme} caption="Mancha gráfica da acessibilidade — número de páginas por nota das páginas do diretório" />
-        )}
+        <RadarAveragesChart
+          items={radar.items}
+          loading={radar.loading}
+          error={radar.error}
+          theme={theme}
+          caption={t("RADAR_AVERAGES.caption_directory", { directoryName })}
+          nameColumn={t("RADAR_AVERAGES.column_website")}
+        />
       </div>
 
       <div className="mt-5 bg-white p-4">

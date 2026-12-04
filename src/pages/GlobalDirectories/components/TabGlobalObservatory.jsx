@@ -1,6 +1,7 @@
 import { Button, SortingTable, Tabs } from "@a12e/accessmonitor-ds";
 import { useNavigate } from "react-router-dom";
-import { ScoreDistributionRadar } from "../../../components/ScoreDistributionRadar";
+import { RadarAveragesChart } from "../../../components/RadarAveragesChart";
+import { useRadarAverages } from "../../../hooks/useRadarAverages";
 import { AccessibleBarChart } from "../../../components/AccessibleBarChart";
 import { useState, useEffect, useMemo, memo } from "react";
 import { detailsTableHeaders, columnsOptionsDetails, ariaLabels } from "../../Directories/table.config.jsx";
@@ -15,6 +16,7 @@ const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
       const [listItems, setListItems] = useState([]);
       const [listItemsGlobal, setListItemsGlobal] = useState([]);
     const [dataList, setDataList] = useState([]);
+    const [directoriesCount, setDirectoriesCount] = useState(null);
     const [detailsTableGood, setDetailsTableGood] = useState([]);
     const [detailsTableBad, setDetailsTableBad] = useState([]);
     // Memoize initial empty states
@@ -40,11 +42,16 @@ const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
         }
     });
     const { t } = useTranslation();
+    // Média da nota por diretoria, só com diretórios do observatório (bloco observatory de /analytics/directory/{id}).
+    const radar = useRadarAverages("global", null, "observatory");
+    const totalDirectories = directoriesCount ?? (radar.loading || radar.error ? null : radar.total);
     useEffect(() => {
         const fetchData = async () => {
           try {
             const response = await api.get('/analytics/global');
-            const view = buildGlobalAnalyticsView(response.data.data.observatory, t);
+            const observatory = response.data.data.observatory;
+            const view = buildGlobalAnalyticsView(observatory, t);
+            setDirectoriesCount(observatory?.directoriesCount ?? null);
 
             setListItems(view.listItems);
             setListItemsGlobal(view.listItemsGlobal);
@@ -119,7 +126,11 @@ const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
         <div>
          
       <h2>Observatório</h2>
-      <p>Abaixo encontra a listagem de todos os Directórios registados no AdminMonitorSuite, num total de 38 diretórios.</p>
+      <p>
+        {totalDirectories != null
+          ? t("GLOBAL_TABS.directories_total_observatory", { count: totalDirectories })
+          : t("GLOBAL_TABS.directories_total_unknown")}
+      </p>
 
       <div className="content bg-white">
         <div>
@@ -253,14 +264,21 @@ const TabGlobalObservatoryComponent = ({ theme, barOptionsCopy }) => {
         />
       </div>
       <div className="mt-5 bg-white p-4">
-        <h3 className="mb-4">Mancha Gráfica da Acessibilidade</h3>
+        <h3 className="mb-4">{t("RADAR_AVERAGES.title_directories")}</h3>
         <Button
           darkTheme={theme}
           text="Ir para a lista de sítios web"
           className="btn-primary mb-4"
           onClick={() => navigate("/dashboard/websites")}
         />
-        <ScoreDistributionRadar dataListBar={dataList} theme={theme} caption="Mancha gráfica da acessibilidade — frequência de páginas por nota (Observatório)" />
+        <RadarAveragesChart
+          items={radar.items}
+          loading={radar.loading}
+          error={radar.error}
+          theme={theme}
+          caption={t("RADAR_AVERAGES.caption_global_observatory")}
+          nameColumn={t("RADAR_AVERAGES.column_directory")}
+        />
       </div>
       <div className="mt-5 bg-white p-4">
         <h2 className="mb-4">Distribuição detalhada das melhores práticas</h2>
