@@ -1,5 +1,6 @@
 import qs from "qs";
 import { api } from "../config/api";
+import { chunk, fetchAllPaginated, MAX_PAGE_LIMIT, settleWithConcurrency } from "../utils/concurrency";
 
 /**
  * Normaliza ids de página para inteiros positivos, sem duplicados.
@@ -113,4 +114,66 @@ export const listPages = ({ page = 1, limit = 100, filters, sorts } = {}) => {
   if (filters && Object.keys(filters).length > 0) query.filters = filters;
   if (sorts && Object.keys(sorts).length > 0) query.sorts = sorts;
   return api.get(`/pages?${qs.stringify(query)}`);
+};
+
+/** DELETE /pages aceita qualquer número de ids; os pedidos vão em blocos para não ficarem enormes. */
+export const PAGES_DELETE_CHUNK_SIZE = 100;
+/** Sítios web tratados em simultâneo por deletePagesOfWebsites. */
+export const PAGES_DELETE_CONCURRENCY = 4;
+
+/** Ids de todas as páginas de um sítio web: GET /pages?filters[websiteId]= paginado até totalItems. */
+export const listAllPageIdsOfWebsite = async (websiteId) => {
+  const pages = await fetchAllPaginated(
+    ({ page, limit }) => listPages({ page, limit, filters: { websiteId } }),
+    { limit: MAX_PAGE_LIMIT }
+  );
+  return normalizePageIds(pages.map((page) => page?.id));
+};
+
+/**
+ * Elimina todas as páginas dos sítios web indicados (substitui o POST /website/pages/deleteBulk, que já não existe).
+ * Para cada sítio web lê os ids com GET /pages?filters[websiteId]= e chama DELETE /pages { pageIds } em blocos
+ * de PAGES_DELETE_CHUNK_SIZE. O servidor retira o contexto AMS; a página só desaparece de vez se não estiver
+ * noutro contexto (MyMonitor, StudyMonitor).
+ *
+ * Nunca rejeita por falha parcial. Devolve:
+ * { total, succeeded: [{ websiteId, pages }], failed: [{ websiteId, error }], pagesRemoved }
+ * em que pagesRemoved inclui os blocos já removidos de um sítio web que falhou a meio.
+ */
+export const deletePagesOfWebsites = async (websiteIds, { concurrency = PAGES_DELETE_CONCURRENCY } = {}) => {
+  // Os ids de sítio web seguem as mesmas regras dos de página (inteiros positivos, sem duplicados).
+  const ids = normalizePageIds(websiteIds);
+  let pagesRemoved = 0;
+  const { succeeded, failed } = await settleWithConcurrency(ids, concurrency, async (websiteId) => {
+    const pageIds = await listAllPageIdsOfWebsite(websiteId);
+    for (const block of chunk(pageIds, PAGES_DELETE_CHUNK_SIZE)) {
+      await deletePages(block);
+      pagesRemoved += block.length;
+    }
+    return pageIds.length;
+  });
+  return {
+    total: ids.length,
+    succeeded: succeeded.map(({ item, value }) => ({ websiteId: item, pages: value })),
+    failed: failed.map(({ item, error }) => ({ websiteId: item, error })),
+    pagesRemoved,
+  };
+};
+
+const isForbidden = (error) => error?.response?.status === 403;
+
+/**
+ * Mensagem para o resultado de deletePagesOfWebsites: { key, params, role }.
+ * role é "status" quando correu bem e "alert" quando houve falhas.
+ */
+export const getDeletePagesOfWebsitesFeedback = ({ total = 0, succeeded = [], failed = [], pagesRemoved = 0 } = {}) => {
+  if (failed.length === 0) {
+    if (total === 0 || pagesRemoved === 0) return { key: "PAGES_DELETE.no_pages", params: {}, role: "status" };
+    return { key: "PAGES_DELETE.success", params: { count: pagesRemoved }, role: "status" };
+  }
+  if (succeeded.length === 0) {
+    if (failed.some((f) => isForbidden(f.error))) return { key: "PAGES_DELETE.forbidden", params: {}, role: "alert" };
+    return { key: "PAGES_DELETE.error", params: {}, role: "alert" };
+  }
+  return { key: "PAGES_DELETE.partial", params: { failed: failed.length, total }, role: "alert" };
 };

@@ -15,6 +15,9 @@ import { useUniqueCheckboxSelection } from "../../hooks/useUniqueCheckboxSelecti
 import { usePermissions } from "../../context/AuthContext";
 import { deleteWebsites, getDeleteWebsitesErrorKey } from "../../services/websites";
 import { evaluateWebsites, getEvaluationFeedback } from "../../services/evaluations";
+import { deletePagesOfWebsites, getDeletePagesOfWebsitesFeedback } from "../../services/pages";
+import { useConfirmedBulkAction } from "../../hooks/useConfirmedBulkAction";
+import { ConfirmDeletePagesModal } from "../../components/ConfirmDeletePagesModal";
 
 const WebSiteList = () => {
   const { t } = useTranslation();
@@ -32,6 +35,7 @@ const WebSiteList = () => {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [, setShowCrawlingModal] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackRole, setFeedbackRole] = useState(null);
   const [showConfirmDeleteModal, setShowConfirmDeleteModal] = useState(false);
   const breadcrumbs = [
     { children: <Link to="/dashboard/home">Início</Link> },
@@ -147,34 +151,38 @@ const WebSiteList = () => {
     setShowFeedbackModal(true);
   };
 
-  // Handle delete pages
-  const handleDeletePagesWebsites = async () => {
+  const closeFeedbackModal = () => {
+    setShowFeedbackModal(false);
+    setFeedbackRole(null);
+  };
+
+  // Eliminar as páginas dos sítios web selecionados: GET /pages?filters[websiteId] + DELETE /pages em blocos.
+  const deletePagesAction = useConfirmedBulkAction({
+    run: () => deletePagesOfWebsites(checkboxesSelected.map((item) => item.id)),
+    getFeedback: getDeletePagesOfWebsitesFeedback,
+    errorKey: "PAGES_DELETE.error",
+    onSettled: async (result) => {
+      // Só saem da seleção os sítios web tratados; os que falharam ficam para nova tentativa.
+      const done = new Set((result?.succeeded ?? []).map((entry) => entry.websiteId));
+      if (done.size > 0) setCheckboxesSelected((prev) => prev.filter((item) => !done.has(Number(item.id))));
+      await fetchData(currentPage, itemsPerPage, search);
+    },
+    onFeedback: ({ key, params, role }) => {
+      setFeedbackMessage(t(key, params));
+      setFeedbackRole(role);
+      setShowFeedbackModal(true);
+    },
+  });
+
+  const handleDeletePagesWebsites = () => {
     if (!canDelete) return;
     if (checkboxesSelected.length === 0) {
-      setFeedbackMessage(
-        "Por favor, selecione pelo menos um sítio web para eliminar páginas."
-      );
+      setFeedbackMessage(t("PAGES_DELETE.none_selected"));
+      setFeedbackRole("alert");
       setShowFeedbackModal(true);
       return;
     }
-    const websiteIds = checkboxesSelected.map((item) => item.id);
-    try {
-      const response = await api.post("/website/pages/deleteBulk", {
-        websitesId: websiteIds,
-      });
-
-      if (response.status === 201 || response.status === 200) {
-        setFeedbackMessage("Páginas dos sítios web eliminadas com sucesso!");
-        setCheckboxesSelected([]);
-        setSearch("");
-        await fetchData(1, itemsPerPage, "");
-      }
-    } catch {
-      setFeedbackMessage(
-        "Erro ao eliminar páginas dos sítios web. Tente novamente."
-      );
-    }
-    setShowFeedbackModal(true);
+    deletePagesAction.open();
   };
 
   // Handle re-evaluate websites
@@ -236,6 +244,7 @@ const WebSiteList = () => {
           handleSearchChange={handleSearchChange}
           onDeleteWebsites={handleDeleteWebsites}
           onDeletePagesWebsites={handleDeletePagesWebsites}
+          isDeletingPages={deletePagesAction.isRunning}
           onReevaluateWebsites={handleReevaluateWebsites}
           onCrawlWebsites={handleCrawlingWebsites}
           navigate={navigate}
@@ -253,17 +262,24 @@ const WebSiteList = () => {
           <Button darkTheme={theme} text="Cancelar" variant="danger" onClick={() => setShowConfirmDeleteModal(false)} />
         </div>
       </Modal>
+      <ConfirmDeletePagesModal
+        isOpen={deletePagesAction.isConfirmOpen}
+        message={t("PAGES_DELETE.confirm_websites", { count: checkboxesSelected.length })}
+        isDeleting={deletePagesAction.isRunning}
+        onConfirm={deletePagesAction.confirm}
+        onCancel={deletePagesAction.close}
+      />
       <Modal
         isOpen={showFeedbackModal}
-        onRequestClose={() => setShowFeedbackModal(false)}
+        onRequestClose={closeFeedbackModal}
         title="Sítios Web"
       >
-        <p>{feedbackMessage}</p>
+        <p role={feedbackRole || undefined}>{feedbackMessage}</p>
         <Button
           darkTheme={theme}
           text="OK"
           className="btn-primary"
-          onClick={() => setShowFeedbackModal(false)}
+          onClick={closeFeedbackModal}
         />
       </Modal>
 

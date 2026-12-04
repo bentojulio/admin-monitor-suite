@@ -22,6 +22,8 @@ export default function ContentListWebSites({
   handleSearchChange,
   onDeleteWebsites,
   onDeletePagesWebsites,
+  // true enquanto as páginas dos sítios web selecionados estão a ser eliminadas.
+  isDeletingPages = false,
   onReevaluateWebsites,
   onCrawlWebsites,
   navigate,
@@ -110,7 +112,7 @@ export default function ContentListWebSites({
           icon={"AMA-Adicionar-Line"}
           className="btn-primary"
           onClick={onDeletePagesWebsites}
-          disabled={checkboxesSelected.length === 0}
+          disabled={checkboxesSelected.length === 0 || isDeletingPages}
         />
         </>)}
         {canEdit && (<>

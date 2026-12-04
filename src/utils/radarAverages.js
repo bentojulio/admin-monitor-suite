@@ -14,6 +14,8 @@
  * Cada item devolvido tem o formato { key, label, value, href? }, com value entre 1 e 10 e uma casa decimal.
  */
 
+import { mapWithConcurrency } from "./concurrency";
+
 export const RADAR_LEVELS = Object.freeze({ GLOBAL: "global", DIRECTORY: "directory", WEBSITE: "website" });
 export const RADAR_SCOPES = Object.freeze({ AMS: "ams", OBSERVATORY: "observatory" });
 
@@ -90,20 +92,7 @@ export async function fetchAllListPages(fetchPage, { limit = RADAR_PAGE_LIMIT, m
   return all;
 }
 
-/** Corre `fn` sobre cada item com no máximo `limit` promessas em curso, mantendo a ordem dos resultados. */
-export async function mapWithConcurrency(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await fn(items[index], index);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-}
+export { mapWithConcurrency };
 
 const scoreFromAnalytics = (response, scope) => {
   const block = response?.data?.data?.[scope];

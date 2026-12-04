@@ -695,6 +695,23 @@
     "no_websites": "Não há sítios web para avaliar na seleção.",
     "none_selected_websites": "Selecione pelo menos um sítio web para reavaliar."
   },
+  "PAGES_DELETE": {
+    "none_selected": "Selecione pelo menos um sítio web para eliminar as páginas.",
+    "confirm_title": "Eliminar páginas",
+    "confirm_websites_one": "Vai eliminar todas as páginas do sítio web selecionado.",
+    "confirm_websites_other": "Vai eliminar todas as páginas dos {{count}} sítios web selecionados.",
+    "confirm_explanation": "As páginas são retiradas do AMS. As que também estão no MyMonitor ou no StudyMonitor continuam disponíveis nesses contextos.",
+    "confirm_question": "Pretende continuar?",
+    "confirm": "Eliminar páginas",
+    "cancel": "Cancelar",
+    "in_progress": "A eliminar páginas...",
+    "success_one": "1 página foi retirada do AMS.",
+    "success_other": "{{count}} páginas foram retiradas do AMS.",
+    "no_pages": "Não havia páginas para eliminar.",
+    "partial": "Não foi possível eliminar as páginas de {{failed}} de {{total}} sítios web. Tente novamente.",
+    "forbidden": "Não tem permissão para eliminar estas páginas.",
+    "error": "Não foi possível eliminar as páginas. Tente novamente."
+  },
   "WEBSITES_DELETE": {
     "none_selected": "Selecione pelo menos um sítio web para eliminar.",
     "success_one": "Sítio web eliminado com sucesso.",

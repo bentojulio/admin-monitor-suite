@@ -686,6 +686,23 @@
     "no_websites": "There are no websites to evaluate in the selection.",
     "none_selected_websites": "Select at least one website to re-evaluate."
   },
+  "PAGES_DELETE": {
+    "none_selected": "Select at least one website to delete its pages.",
+    "confirm_title": "Delete pages",
+    "confirm_websites_one": "All pages of the selected website will be deleted.",
+    "confirm_websites_other": "All pages of the {{count}} selected websites will be deleted.",
+    "confirm_explanation": "The pages are removed from AMS. Pages that are also in MyMonitor or StudyMonitor remain available there.",
+    "confirm_question": "Do you want to continue?",
+    "confirm": "Delete pages",
+    "cancel": "Cancel",
+    "in_progress": "Deleting pages...",
+    "success_one": "1 page was removed from AMS.",
+    "success_other": "{{count}} pages were removed from AMS.",
+    "no_pages": "There were no pages to delete.",
+    "partial": "The pages of {{failed}} of {{total}} websites could not be deleted. Please try again.",
+    "forbidden": "You do not have permission to delete these pages.",
+    "error": "The pages could not be deleted. Please try again."
+  },
   "WEBSITES_DELETE": {
     "none_selected": "Select at least one website to delete.",
     "success_one": "Website deleted successfully.",
