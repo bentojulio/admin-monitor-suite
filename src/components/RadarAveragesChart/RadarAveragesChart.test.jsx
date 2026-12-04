@@ -1,7 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RadarAveragesChart, withBasename, withoutBasename } from "./index";
+import { RadarAveragesChart } from "./index";
+
+const makeItems = (n) =>
+  Array.from({ length: n }, (_, i) => ({
+    key: `d${i + 1}`,
+    label: `Diretório ${i + 1}`,
+    value: 1 + (i % 10),
+    href: `/dashboard/directories/${i + 1}`,
+  }));
 
 const ITEMS = [
   { key: "d1", label: "Diretório A", value: 7.4, href: "/dashboard/directories/1" },
@@ -37,17 +45,6 @@ function renderChart(props = {}) {
   );
 }
 
-describe("withBasename / withoutBasename", () => {
-  it("adds and removes the router basename", () => {
-    expect(withBasename("/ams", "/dashboard/x")).toBe("/ams/dashboard/x");
-    expect(withBasename("", "/dashboard/x")).toBe("/dashboard/x");
-    expect(withBasename("/ams", undefined)).toBeUndefined();
-    expect(withoutBasename("/ams", "/ams/dashboard/x")).toBe("/dashboard/x");
-    expect(withoutBasename("", "/dashboard/x")).toBe("/dashboard/x");
-    expect(withoutBasename("/ams", "/dashboard/x")).toBe("/dashboard/x");
-  });
-});
-
 describe("RadarAveragesChart", () => {
   it("shows the loading state", () => {
     renderChart({ loading: true, items: ITEMS });
@@ -75,9 +72,8 @@ describe("RadarAveragesChart", () => {
     const table = within(figure).getByRole("table");
     expect(within(table).getByRole("columnheader", { name: "Diretório" })).toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: "RADAR_AVERAGES.average_column" })).toBeInTheDocument();
-    expect(table.querySelector("caption")).toHaveTextContent(
-      "Média da nota por diretoria. RADAR_AVERAGES.scale_label"
-    );
+    // Bug 6: a caption é só o título; a escala já vem no título e não se repete.
+    expect(table.querySelector("caption").textContent).toBe("Média da nota por diretoria");
     // pt: uma casa decimal com vírgula, mesmo para valores inteiros.
     expect(within(table).getByText("7,4")).toBeInTheDocument();
     expect(within(table).getByText("5,0")).toBeInTheDocument();
@@ -96,6 +92,38 @@ describe("RadarAveragesChart", () => {
     expect(rowLink).toHaveAttribute("href", "/ams/dashboard/directories/1");
     const point = figure.querySelector('a.radar-chart__point[aria-label^="Diretório B"]');
     expect(point).toHaveAttribute("href", "/ams/dashboard/directories/2");
+  });
+
+  it("keeps a single /ams prefix in every href, also in the expanded collapsible table", () => {
+    renderChart({ items: makeItems(15) });
+    const figure = screen.getByRole("figure");
+    fireEvent.click(within(figure).getByRole("button", { name: "RADAR_AVERAGES.show_table" }));
+    const links = within(within(figure).getByRole("table")).getAllByRole("link");
+    expect(links).toHaveLength(15);
+    links.forEach((a, i) => expect(a).toHaveAttribute("href", `/ams/dashboard/directories/${i + 1}`));
+    const pointHrefs = [...figure.querySelectorAll("a.radar-chart__point")].map((a) => a.getAttribute("href"));
+    expect(pointHrefs).toHaveLength(15);
+    pointHrefs.forEach((href, i) => expect(href).toBe(`/ams/dashboard/directories/${i + 1}`));
+    [...links.map((a) => a.getAttribute("href")), ...pointHrefs].forEach((href) =>
+      expect(href).not.toMatch(/^\/ams\/ams\//)
+    );
+  });
+
+  it("navigates with the router from the expanded collapsible table", async () => {
+    renderChart({ items: makeItems(15) });
+    fireEvent.click(screen.getByRole("button", { name: "RADAR_AVERAGES.show_table" }));
+    fireEvent.click(within(screen.getByRole("table")).getByRole("link", { name: "Diretório 14" }), { button: 0 });
+    expect(await screen.findByRole("heading", { name: "detalhe do diretório" })).toBeInTheDocument();
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard/directories/14");
+  });
+
+  it("uses the i18n labels for the data table toggle", () => {
+    renderChart({ items: makeItems(13) });
+    const button = screen.getByRole("button", { name: "RADAR_AVERAGES.show_table" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(button).toHaveAccessibleName("RADAR_AVERAGES.hide_table");
+    expect(button).toHaveAttribute("aria-expanded", "true");
   });
 
   it("navigates with the router when a chart point is clicked", async () => {

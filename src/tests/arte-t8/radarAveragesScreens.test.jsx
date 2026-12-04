@@ -300,7 +300,8 @@ describe("T8 radar média da nota: título, legenda e escala", () => {
         const table = within(figure).getByRole("table");
         expect(within(table).getByRole("columnheader", { name: translate(lang, def.columnKey) })).toBeInTheDocument();
         expect(within(table).getByRole("columnheader", { name: translate(lang, "RADAR_AVERAGES.average_column") })).toBeInTheDocument();
-        expect(table.querySelector("caption")).toHaveTextContent(translate(lang, "RADAR_AVERAGES.scale_label", { min: 1, max: 10 }));
+        // A legenda da tabela é o próprio título (que já diz a escala), sem repetir "Escala de 1 a 10" (Bug 6).
+        expect(table.querySelector("caption").textContent).toBe(caption);
 
         // Escala fixa de 1 a 10 no raio, independente das notas recebidas.
         expect(radarScaleTicks(figure)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);

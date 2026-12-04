@@ -66,19 +66,25 @@ export function httpError(status) {
 /** A figura do radar (o DS desenha <figure aria-labelledby=figcaption>). */
 export const getRadarFigure = (container) => container.querySelector("figure.radar-chart");
 
+/**
+ * Tabela de dados do radar. Com mais de 12 itens o DS torna-a recolhível e fecha-a por omissão
+ * (atributo hidden), por isso lê-se também quando está escondida: aqui interessa o conteúdo.
+ */
+const radarTable = (figure) => within(figure).getByRole("table", { hidden: true });
+
 /** Rótulos dos eixos tal como aparecem na tabela acessível (texto completo, sem truncar). */
 export function radarAxisLabels(figure) {
-  const table = within(figure).getByRole("table");
+  const table = radarTable(figure);
   return within(table)
-    .getAllByRole("rowheader")
+    .getAllByRole("rowheader", { hidden: true })
     .map((cell) => cell.textContent.trim());
 }
 
 /** Valores da coluna da nota, pela ordem da tabela. */
 export function radarValues(figure) {
-  const table = within(figure).getByRole("table");
+  const table = radarTable(figure);
   return within(table)
-    .getAllByRole("row")
+    .getAllByRole("row", { hidden: true })
     .slice(1)
     .map((row) => row.querySelector("td")?.textContent.trim());
 }
