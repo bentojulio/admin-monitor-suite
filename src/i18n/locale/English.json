@@ -742,5 +742,32 @@
         "minSymbols_other": "at least {{count}} symbols (for example ! ? @ # _)"
       }
     }
+  },
+  "RADAR_AVERAGES": {
+    "title_directories": "Average score per directory",
+    "title_websites": "Average score per website",
+    "title_pages": "Average score per page",
+    "caption_global_ams": "Average score per directory, on the AccessMonitor scale from 1 to 10 (AMS)",
+    "caption_global_observatory": "Average score per directory, on the AccessMonitor scale from 1 to 10 (Observatory)",
+    "caption_directory": "Average score per website in the {{directoryName}} directory, on the AccessMonitor scale from 1 to 10",
+    "caption_website": "Average score per page of the {{websiteName}} website, on the AccessMonitor scale from 1 to 10",
+    "column_directory": "Directory",
+    "column_website": "Website",
+    "column_page": "Page",
+    "average_column": "Average score",
+    "dataset_label": "Average score (1 to 10)",
+    "chart_tab": "Chart",
+    "table_tab": "Table",
+    "aria_label": "Radar chart: {{caption}}. The values are in the table.",
+    "loading": "Calculating the averages...",
+    "error": "The averages could not be loaded. Please try again later.",
+    "forbidden": "You do not have permission to see these averages.",
+    "empty": "No scores available to calculate the averages.",
+    "too_few_axes": "The radar chart needs at least {{count}} items with a score. The values are in the table below."
+  },
+  "GLOBAL_TABS": {
+    "directories_total": "Below is the list of all Directories registered in AdminMonitorSuite, {{count}} directories in total.",
+    "directories_total_observatory": "Below is the list of all Observatory Directories, {{count}} directories in total.",
+    "directories_total_unknown": "Below is the list of all Directories registered in AdminMonitorSuite."
   }
-} 
+}

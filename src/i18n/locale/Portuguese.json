@@ -751,5 +751,32 @@
         "minSymbols_other": "pelo menos {{count}} símbolos (por exemplo ! ? @ # _)"
       }
     }
+  },
+  "RADAR_AVERAGES": {
+    "title_directories": "Média da nota por diretoria",
+    "title_websites": "Média da nota por website",
+    "title_pages": "Média da nota por página",
+    "caption_global_ams": "Média da nota por diretoria, na escala AccessMonitor de 1 a 10 (AMS)",
+    "caption_global_observatory": "Média da nota por diretoria, na escala AccessMonitor de 1 a 10 (Observatório)",
+    "caption_directory": "Média da nota por website do diretório {{directoryName}}, na escala AccessMonitor de 1 a 10",
+    "caption_website": "Média da nota por página do sítio web {{websiteName}}, na escala AccessMonitor de 1 a 10",
+    "column_directory": "Diretório",
+    "column_website": "Sítio web",
+    "column_page": "Página",
+    "average_column": "Nota média",
+    "dataset_label": "Nota média (1 a 10)",
+    "chart_tab": "Gráfico",
+    "table_tab": "Tabela",
+    "aria_label": "Gráfico de radar: {{caption}}. Os valores estão na tabela.",
+    "loading": "A calcular as médias...",
+    "error": "Não foi possível carregar as médias. Tente novamente mais tarde.",
+    "forbidden": "Não tem permissão para ver estas médias.",
+    "empty": "Sem notas disponíveis para calcular as médias.",
+    "too_few_axes": "O gráfico de radar precisa de pelo menos {{count}} itens com nota. Os valores estão na tabela abaixo."
+  },
+  "GLOBAL_TABS": {
+    "directories_total": "Abaixo encontra a listagem de todos os Directórios registados no AdminMonitorSuite, num total de {{count}} diretórios.",
+    "directories_total_observatory": "Abaixo encontra a listagem de todos os Directórios do Observatório, num total de {{count}} diretórios.",
+    "directories_total_unknown": "Abaixo encontra a listagem de todos os Directórios registados no AdminMonitorSuite."
   }
-} 
+}
