@@ -3,14 +3,14 @@
  * QueueMetrics (diálogo de confirmação e mensagens), CardAvaliation e o botão do Bull Board.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "../../pages/Home";
 import QueueMetrics from "../../components/QueueMetrics";
 import { Modal } from "../../components/Modal";
 import { api } from "../../config/api";
 import { cancelQueueEvaluations, getQueueMetrics } from "../../services/queues";
-import { defeito, headingLevels, headingSkips } from "./helpers";
+import { headingLevels, headingSkips } from "./helpers";
 import "../../index.css";
 
 vi.mock("../../config/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
@@ -95,7 +95,7 @@ describe("T7 a11y: diálogo de confirmação (2.1.2, 2.4.3, 4.1.2)", () => {
     expect(status).toHaveTextContent("QUEUES.cancel_success");
   });
 
-  defeito("um erro ao cancelar é anunciado numa região role=alert que já existia antes", async () => {
+  it("um erro ao cancelar é anunciado numa região role=alert que já existia antes", async () => {
     vi.mocked(cancelQueueEvaluations).mockRejectedValue({ response: { status: 403 } });
     renderQueue();
     const alertsBefore = screen.queryAllByRole("alert");
@@ -108,7 +108,7 @@ describe("T7 a11y: diálogo de confirmação (2.1.2, 2.4.3, 4.1.2)", () => {
     expect(alertsBefore).toContain(alert);
   });
 
-  defeito("tema escuro: o texto do diálogo tem contraste com o fundo branco do diálogo", () => {
+  it("tema escuro: o texto do diálogo tem contraste com o fundo branco do diálogo", () => {
     render(
       <div className="dark-theme">
         <main>
@@ -157,7 +157,7 @@ describe("T7 a11y: Home com nível MANAGER", () => {
     open.mockRestore();
   });
 
-  defeito("o botão do Bull Board avisa no nome ou na descrição que abre uma janela nova", async () => {
+  it("o botão do Bull Board avisa no nome ou na descrição que abre uma janela nova", async () => {
     renderHome();
     await screen.findAllByText(/QUEUES.waiting: 5/);
     const button = screen.getByRole("button", { name: "QUEUES.board_button" });
@@ -165,7 +165,7 @@ describe("T7 a11y: Home com nível MANAGER", () => {
     expect(text).toMatch(/janela|window|descrito/i);
   });
 
-  defeito("um erro nas métricas é anunciado uma vez e não três (uma por fila)", async () => {
+  it("um erro nas métricas é anunciado uma vez e não três (uma por fila)", async () => {
     vi.mocked(getQueueMetrics).mockRejectedValue({ response: { status: 500 } });
     renderHome();
     await screen.findAllByText("QUEUES.errors.generic");

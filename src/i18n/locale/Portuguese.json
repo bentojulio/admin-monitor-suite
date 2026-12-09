@@ -110,6 +110,7 @@
     "generate_observatory_button": "Sincronizar Observatório"
   },
   "HOME_PAGE": {
+    "evaluations_title": "Avaliações",
     "title": "Bem-vindo",
     "subtitle": "Sumário das aplicações",
     "users_label": "Utilizadores",
@@ -729,6 +730,7 @@
       "monitor": "MyMonitor",
       "quarterly": "trimestral"
     },
+    "metrics_unavailable": "Métricas indisponíveis.",
     "metrics_title": "Fila de avaliações {{queue}}",
     "loading": "A carregar as métricas da fila…",
     "waiting": "Em espera",

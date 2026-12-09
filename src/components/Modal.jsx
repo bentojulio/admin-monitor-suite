@@ -13,6 +13,9 @@ const modalStyles = {
     alignItems: "center",
     justifyContent: "center",
   },
+  // A cor do texto está em index.css (.ams-modal-panel, token do tema, também no tema escuro).
+  // O fundo continua aqui: é o valor do token --ama-color-background-white e fica explícito
+  // para o jsdom, que não resolve variáveis CSS nos testes de contraste.
   modal: {
     background: "#fff",
     borderRadius: "8px",
@@ -116,6 +119,7 @@ export function Modal({ isOpen, onRequestClose, title, children, initialFocusId 
     >
       <div
         ref={modalRef}
+        className="ams-modal-panel"
         style={modalStyles.modal}
         onClick={e => e.stopPropagation()}
         tabIndex={-1}

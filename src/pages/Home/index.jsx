@@ -163,7 +163,8 @@ const Home = () => {
         queue,
         metrics: queueMetrics?.[queue],
         loading: queueMetricsLoading && !queueMetrics,
-        error: queueMetricsError ? t(getQueueErrorKey(queueMetricsError)) : "",
+        // O erro das métricas é anunciado uma só vez (alert abaixo); cada fila só indica que não há dados.
+        unavailable: Boolean(queueMetricsError),
         onCancelled: loadQueueMetrics,
     });
     const [isSyncWithObservatoryModalOpen, setIsSyncWithObservatoryModalOpen] = useState(false);
@@ -386,7 +387,29 @@ const Home = () => {
                 </div>
             </div>
 
-            <div className="d-flex gap-4 mt-4 flex-column justify-content-between">
+            <section className="d-flex gap-4 mt-4 flex-column justify-content-between" aria-labelledby="home-evaluations-title">
+                {/* Sem este h2 os cartões (h3) ficavam debaixo do h2 "MyMonitor" da síntese. */}
+                <h2 id="home-evaluations-title" className="text-start mb-0">{t("HOME_PAGE.evaluations_title")}</h2>
+                {isManager && (
+                    <div className="d-flex flex-column p-4 card-avaliation">
+                        <h3 className="mb-3">{t("QUEUES.board_title")}</h3>
+                        <p id="queue-board-description">{t("QUEUES.board_description")}</p>
+                        <div>
+                            <Button
+                                darkTheme={theme}
+                                text={t("QUEUES.board_button")}
+                                aria-describedby="queue-board-description"
+                                onClick={handleOpenBoard}
+                                disabled={openingBoard}
+                            />
+                        </div>
+                        <p role="alert" className="mt-2">{boardError ? t(getQueueErrorKey(boardError)) : ""}</p>
+                    </div>
+                )}
+                {isManager && (
+                    // Um só anúncio para o erro das métricas das três filas.
+                    <p role="alert" className="mb-0">{queueMetricsError ? t(getQueueErrorKey(queueMetricsError)) : ""}</p>
+                )}
                 <CardAvaliation
                     title="AdminMonitorSuite (AMS)"
                     description="A informação abaixo é gerada em tempo real sempre que um elemento da equipa AMA (utilizador AMS) solicita uma avaliação no AMS."
@@ -425,22 +448,7 @@ const Home = () => {
                         <QueueMetrics {...queueProps("quarterly")} />
                     </div>
                 )}
-                {isManager && (
-                    <div className="d-flex flex-column p-4 card-avaliation">
-                        <h3 className="mb-3">{t("QUEUES.board_title")}</h3>
-                        <p>{t("QUEUES.board_description")}</p>
-                        <div>
-                            <Button
-                                darkTheme={theme}
-                                text={t("QUEUES.board_button")}
-                                onClick={handleOpenBoard}
-                                disabled={openingBoard}
-                            />
-                        </div>
-                        <p role="alert" className="mt-2">{boardError ? t(getQueueErrorKey(boardError)) : ""}</p>
-                    </div>
-                )}
-            </div>
+            </section>
 
             {/*(canEdit || canCreate) && (
             <div className="mt-4 d-flex flex-column gap-4 justify-content-between">

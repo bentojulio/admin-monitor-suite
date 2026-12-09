@@ -109,6 +109,7 @@
     "generate_observatory_button": "Sync Observatory"
   },
   "HOME_PAGE": {
+    "evaluations_title": "Evaluations",
     "title": "Welcome",
     "subtitle": "Applications summary",
     "users_label": "Users",
@@ -720,6 +721,7 @@
       "monitor": "MyMonitor",
       "quarterly": "quarterly"
     },
+    "metrics_unavailable": "Metrics unavailable.",
     "metrics_title": "{{queue}} evaluation queue",
     "loading": "Loading queue metrics…",
     "waiting": "Waiting",

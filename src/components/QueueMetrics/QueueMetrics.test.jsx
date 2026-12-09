@@ -25,9 +25,10 @@ describe("QueueMetrics", () => {
     expect(screen.getByText(/QUEUES.errors_count: 1/)).toBeInTheDocument();
   });
 
-  it("anuncia o erro de carregamento com role=alert", () => {
-    render(<QueueMetrics queue="ams" error="falhou" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("falhou");
+  it("sem métricas indica que não há dados, sem anunciar o erro (a Home anuncia-o uma vez)", () => {
+    render(<QueueMetrics queue="ams" unavailable />);
+    expect(screen.getByText("QUEUES.metrics_unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("pede confirmação num diálogo, cancela e anuncia o resultado", async () => {

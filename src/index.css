@@ -256,6 +256,23 @@ footer.app-footer {
   color: white !important;
 }
 
+/*
+ * Painel dos modais (components/Modal.jsx). O painel é claro também no tema escuro, por isso
+ * o texto fica com a cor de texto do tema e não com o branco da regra acima (que dava
+ * contraste 1:1). Tem de vir depois dessa regra e com mais especificidade.
+ */
+.ams-modal-panel,
+.dark-theme .ams-modal-panel,
+.dark-theme .ams-modal-panel h1,
+.dark-theme .ams-modal-panel h2,
+.dark-theme .ams-modal-panel h3,
+.dark-theme .ams-modal-panel h4,
+.dark-theme .ams-modal-panel p,
+.dark-theme .ams-modal-panel small,
+.dark-theme .ams-modal-panel label.form-label {
+  color: var(--ama-color-text-gray) !important;
+}
+
 .last_column_no_gauge {
   width: 67.3vw !important;
 }
