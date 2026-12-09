@@ -298,7 +298,7 @@ const PageCreateForm = () => {
         <Button
           text="Fechar"
           variant="primary"
-          darkTheme={theme}
+          darkTheme="light"
           onClick={handleModalClose}
         />
       </Modal>

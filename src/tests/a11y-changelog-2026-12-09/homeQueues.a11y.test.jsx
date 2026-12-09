@@ -10,7 +10,7 @@ import QueueMetrics from "../../components/QueueMetrics";
 import { Modal } from "../../components/Modal";
 import { api } from "../../config/api";
 import { cancelQueueEvaluations, getQueueMetrics } from "../../services/queues";
-import { defeito, headingLevels, headingSkips } from "./helpers";
+import { headingLevels, headingSkips } from "./helpers";
 import "../../index.css";
 
 vi.mock("../../config/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
@@ -165,7 +165,7 @@ describe("T7 a11y: diálogo de confirmação (2.1.2, 2.4.3, 4.1.2)", () => {
     });
   });
 
-  defeito(
+  it(
     "tema escuro: os botões dentro do painel claro do diálogo não usam a variante escura do DS",
     async () => {
       // Com o painel claro, a variante escura do Button do DS dá, sobre #FFFFFF:

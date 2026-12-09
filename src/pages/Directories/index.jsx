@@ -276,7 +276,7 @@ const DirectoriesList = () => {
         >
           <p>Tem a certeza que pretende reavaliar os diretórios selecionados?</p>
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text={t('DIRECTORIES_PAGE.LIST.re_evaluate_pages')}
             icon={"AMA-Adicionar-Line"}
             className="btn-primary"
@@ -297,7 +297,7 @@ const DirectoriesList = () => {
         >
           <p role={feedbackRole || undefined}>{feedbackMessage}</p>
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text="OK"
             className="btn-primary"
             onClick={closeFeedbackModal}

@@ -206,7 +206,7 @@ const DetailsPageUsers = () => {
       >
         <p>{errorMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="Fechar"
           className="btn-primary"
           onClick={() => {

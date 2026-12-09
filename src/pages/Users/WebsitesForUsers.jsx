@@ -180,7 +180,7 @@ const WebsitesForUsers = () => {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={() => setShowFeedbackModal(false)}
@@ -204,13 +204,13 @@ const WebsitesForUsers = () => {
             amostra agora a importar não sofreram alterações.</p>
           <div className="d-flex gap-2 justify-content-end" style={{ marginTop: '24px' }}>
             <Button
-              darkTheme={theme}
+              darkTheme="light"
               text="Cancelar"
               className="btn-secondary"
               onClick={handleCancelImport}
             />
             <Button
-              darkTheme={theme}
+              darkTheme="light"
               text="Importar"
               className="btn-primary"
               onClick={handleConfirmImport}

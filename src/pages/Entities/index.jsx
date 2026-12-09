@@ -279,7 +279,7 @@ const EntitiesList = () => {
         >
           <p>Tem a certeza que pretende reavaliar as entidades selecionadas?</p>
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text={t('ENTITIES_PAGE.LIST.re_evaluate_entities')}
             icon={"AMA-Adicionar-Line"}
             className="btn-primary"
@@ -300,7 +300,7 @@ const EntitiesList = () => {
         >
           <p role={feedbackRole || undefined}>{feedbackMessage}</p>
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text="OK"
             className="btn-primary"
             onClick={closeFeedbackModal}

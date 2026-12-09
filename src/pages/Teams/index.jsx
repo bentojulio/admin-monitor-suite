@@ -205,13 +205,13 @@ const TeamsList = () => {
         </p>
         <div className="d-flex gap-2">
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text="Confirmar"
             className="btn-primary"
             onClick={confirmDeleteTeams}
           />
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             text="Cancelar"
             variant="danger"
             onClick={() => setShowConfirmModal(false)}
@@ -226,7 +226,7 @@ const TeamsList = () => {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={() => setShowFeedbackModal(false)}

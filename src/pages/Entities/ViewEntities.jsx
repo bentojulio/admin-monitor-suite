@@ -592,7 +592,7 @@ const ViewEntitiesComponent = () => {
       >
         <p>Tem a certeza que pretende reavaliar os sítios web selecionados?</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text={t('WEBSITES_PAGE.LIST.re_evaluate_websites')}
           icon={"AMA-Adicionar-Line"}
           className="btn-primary"
@@ -613,7 +613,7 @@ const ViewEntitiesComponent = () => {
       >
         <p role={feedbackRole || undefined}>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={closeFeedbackModal}

@@ -258,8 +258,8 @@ const WebSiteList = () => {
       >
         <p>Tem a certeza que pretende eliminar {checkboxesSelected.length} sítio(s) web selecionado(s)?</p>
         <div className="d-flex gap-2">
-          <Button darkTheme={theme} text="Confirmar" className="btn-primary" onClick={confirmDeleteWebsites} />
-          <Button darkTheme={theme} text="Cancelar" variant="danger" onClick={() => setShowConfirmDeleteModal(false)} />
+          <Button darkTheme="light" text="Confirmar" className="btn-primary" onClick={confirmDeleteWebsites} />
+          <Button darkTheme="light" text="Cancelar" variant="danger" onClick={() => setShowConfirmDeleteModal(false)} />
         </div>
       </Modal>
       <ConfirmDeletePagesModal
@@ -276,7 +276,7 @@ const WebSiteList = () => {
       >
         <p role={feedbackRole || undefined}>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={closeFeedbackModal}

@@ -190,7 +190,7 @@ export default function CrawlerList() {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={() => setShowFeedbackModal(false)}

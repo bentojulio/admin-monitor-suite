@@ -223,7 +223,7 @@ const TeamResourceList = ({ resource }) => {
         <div className="d-flex flex-column gap-3">
           <MultiSelect
             id="resourceIds"
-            darkTheme={theme}
+            darkTheme="light"
             label={resource.label}
             name="resourceIds"
             value={selectedToAdd}
@@ -235,14 +235,14 @@ const TeamResourceList = ({ resource }) => {
           />
           <div className="d-flex gap-2">
             <Button
-              darkTheme={theme}
+              darkTheme="light"
               text={isSubmittingAdd ? "A adicionar..." : "Adicionar"}
               className="btn-primary"
               onClick={handleConfirmAdd}
               disabled={isSubmittingAdd || selectedToAdd.length === 0}
             />
             <Button
-              darkTheme={theme}
+              darkTheme="light"
               text="Cancelar"
               variant="danger"
               onClick={() => setShowAddModal(false)}
@@ -258,7 +258,7 @@ const TeamResourceList = ({ resource }) => {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={() => setShowFeedbackModal(false)}

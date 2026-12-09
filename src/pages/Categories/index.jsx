@@ -310,7 +310,7 @@ const CategoriesList = () => {
       >
         <p>Tem a certeza que pretende reavaliar as categorias selecionadas?</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text={t('CATEGORIES_PAGE.LIST.re_evaluate_tags')}
           icon={"AMA-Adicionar-Line"}
           className="btn-primary"
@@ -331,7 +331,7 @@ const CategoriesList = () => {
       >
         <p role={feedbackRole || undefined}>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={closeFeedbackModal}

@@ -7,7 +7,8 @@ const CrawlingModal = ({
     isOpen,
     onRequestClose,
     onSubmit,
-    theme,
+    // `theme` deixou de ser usado: o painel do Modal é claro em ambos os temas, por isso os
+    // componentes do DS lá dentro usam sempre darkTheme="light".
     selectedItems = []
 }) => {
     const { canEdit } = usePermissions();
@@ -45,7 +46,7 @@ const CrawlingModal = ({
             <div className="d-flex flex-column gap-2">
                 <div>
                     <Input
-                        darkTheme={theme}
+                        darkTheme="light"
                         label="Profundidade máxima"
                         type="number"
                         value={maxDepth}
@@ -60,7 +61,7 @@ const CrawlingModal = ({
                 <div>
                     <Input
                         label="Número máximo de páginas"
-                        darkTheme={theme}
+                        darkTheme="light"
                         type="number"
                         value={maxPages}
                         onChange={e => setMaxPages(Number(e.target.value))}
@@ -73,7 +74,7 @@ const CrawlingModal = ({
                 
                 <div className="form-check">
                     <CheckGroup
-                        darkTheme={theme}
+                        darkTheme="light"
                         data={[
                             {
                                 id: '1',
@@ -90,13 +91,13 @@ const CrawlingModal = ({
                 
                 <div className="d-flex justify-content-start gap-3 mt-3">
                     <Button
-                        darkTheme={theme}
+                        darkTheme="light"
                         text="Limpar"
                         className="btn-danger"
                         onClick={handleClear}
                     />
                     <Button
-                        darkTheme={theme}
+                        darkTheme="light"
                         text="Procurar"
                         className="btn-primary"
                         onClick={handleSubmit}

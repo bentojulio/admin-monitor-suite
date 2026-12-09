@@ -44,6 +44,8 @@ const modalStyles = {
   },
 };
 
+// O painel é claro também no tema escuro: os componentes do DS lá dentro devem usar
+// darkTheme="light" (a variante escura sobre branco falha 1.4.3, 1.4.11 e 2.4.7).
 // initialFocusId (opcional): id do elemento a focar ao abrir; por omissão foca o primeiro focável.
 export function Modal({ isOpen, onRequestClose, title, children, initialFocusId }) {
   const modalRef = useRef(null);

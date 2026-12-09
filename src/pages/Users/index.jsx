@@ -219,8 +219,8 @@ const UserList = () => {
       >
         <p>Tem a certeza que pretende eliminar {checkboxesSelected.length} utilizador(es) selecionado(s)?</p>
         <div className="d-flex gap-2">
-          <Button darkTheme={theme} text="Confirmar" className="btn-primary" onClick={confirmDeleteUsers} />
-          <Button darkTheme={theme} text="Cancelar" variant="danger" onClick={() => setShowConfirmModal(false)} />
+          <Button darkTheme="light" text="Confirmar" className="btn-primary" onClick={confirmDeleteUsers} />
+          <Button darkTheme="light" text="Cancelar" variant="danger" onClick={() => setShowConfirmModal(false)} />
         </div>
       </Modal>
       <Modal
@@ -230,7 +230,7 @@ const UserList = () => {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           className="btn-primary"
           onClick={() => setShowFeedbackModal(false)}

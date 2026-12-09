@@ -190,7 +190,7 @@ export default function DetailsCrawler() {
       >
         <p>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text={"Fechar"}
           className="btn-primary"
           onClick={() => setOpenModal(false)}

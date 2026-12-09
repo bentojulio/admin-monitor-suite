@@ -486,7 +486,7 @@ const Home = () => {
                 onRequestClose={() => setIsSyncWithObservatoryModalOpen(false)}
             >
                 <p>{messageModal}</p>
-                <Button onClick={() => setIsSyncWithObservatoryModalOpen(false)} darkTheme={theme} text={"Fechar"} ></Button>
+                <Button onClick={() => setIsSyncWithObservatoryModalOpen(false)} darkTheme="light" text={"Fechar"} ></Button>
             </Modal>
 
             <Modal
@@ -548,7 +548,7 @@ const Home = () => {
                     <div className="modal-actions">
                         <Button 
                             onClick={() => setIsUploadCSVModalOpen(false)} 
-                            darkTheme={theme} 
+                            darkTheme="light" 
                             text={isUploadingCSV ? "A carregar..." : "Fechar"}
                             disabled={isUploadingCSV}
                         />

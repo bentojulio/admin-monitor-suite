@@ -676,7 +676,7 @@ const WebSiteCreateForm = () => {
       >
         <p role={feedbackIsSuccess ? undefined : "alert"}>{feedbackMessage}</p>
         <Button
-          darkTheme={theme}
+          darkTheme="light"
           text="OK"
           type="button"
           className="btn-primary"

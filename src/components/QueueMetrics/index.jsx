@@ -78,7 +78,7 @@ const QueueMetrics = ({ queue, metrics, loading = false, unavailable = false, on
         <p role="status">{cancelling ? t("QUEUES.cancelling") : ""}</p>
         <div className="d-flex gap-2">
           <Button
-            darkTheme={theme}
+            darkTheme="light"
             variant="danger"
             text={t("QUEUES.confirm_yes")}
             onClick={handleConfirm}
@@ -86,7 +86,7 @@ const QueueMetrics = ({ queue, metrics, loading = false, unavailable = false, on
           />
           <Button
             id={`queue-cancel-no-${queue}`}
-            darkTheme={theme}
+            darkTheme="light"
             text={t("QUEUES.confirm_no")}
             onClick={() => setConfirmOpen(false)}
             disabled={cancelling}
