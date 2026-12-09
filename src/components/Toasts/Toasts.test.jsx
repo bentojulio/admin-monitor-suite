@@ -43,7 +43,7 @@ describe("Toasts", () => {
     render(<Toasts />);
     started();
     finished();
-    const [first, second] = within(region()).getAllByRole("button", { name: "Fechar notificação" });
+    const [first, second] = within(region()).getAllByRole("button", { name: "TOASTS.close" });
     first.focus();
     fireEvent.click(first);
     expect(second).toHaveFocus();
@@ -57,7 +57,7 @@ describe("Toasts", () => {
       </>
     );
     started();
-    const close = within(region()).getByRole("button", { name: "Fechar notificação" });
+    const close = within(region()).getByRole("button", { name: "TOASTS.close" });
     close.focus();
     fireEvent.click(close);
     expect(document.getElementById("main-content")).toHaveFocus();

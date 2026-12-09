@@ -680,6 +680,9 @@
     "completed": "Crawler concluído: sítio web {{website}} ({{url}}).",
     "failed": "Crawler falhou: sítio web {{website}} ({{url}}). Motivo: {{reason}}"
   },
+  "TOASTS": {
+    "close": "Fechar notificação"
+  },
   "GLOBAL_EVALUATION_EVENTS": {
     "started": "Avaliação global iniciada.",
     "finished": "Avaliação global terminada."

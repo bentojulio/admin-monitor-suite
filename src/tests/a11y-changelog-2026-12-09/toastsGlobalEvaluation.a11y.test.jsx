@@ -13,7 +13,6 @@ import Toasts from "../../components/Toasts";
 import { handleGlobalEvaluationEvent } from "../../utils/globalEvaluationEvents";
 import pt from "../../i18n/locale/Portuguese.json";
 import en from "../../i18n/locale/English.json";
-import { defeito } from "./helpers";
 
 vi.mock("../../hooks/useNotificationStream.js", () => ({ useNotificationStream: () => {} }));
 vi.mock("../../i18n", () => ({ default: { t: (key) => key } }));
@@ -57,7 +56,7 @@ describe("T6 a11y: toasts de avaliação global", () => {
     expect(region()).toBeEmptyDOMElement();
   });
 
-  defeito("3.1.2: o nome do botão de fechar vem do i18n (TOASTS.close, em pt e en)", () => {
+  it("3.1.2: o nome do botão de fechar vem do i18n (TOASTS.close, em pt e en)", () => {
     render(<Toasts />);
     started();
     expect(within(region()).getByRole("button", { name: CLOSE_KEY })).toBeInTheDocument();

@@ -671,6 +671,9 @@
     "completed": "Crawler completed: website {{website}} ({{url}}).",
     "failed": "Crawler failed: website {{website}} ({{url}}). Reason: {{reason}}"
   },
+  "TOASTS": {
+    "close": "Close notification"
+  },
   "GLOBAL_EVALUATION_EVENTS": {
     "started": "Global evaluation started.",
     "finished": "Global evaluation finished."

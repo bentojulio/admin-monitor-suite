@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNotificationStream } from "../../hooks/useNotificationStream.js";
 import { handleEvaluationEvent, subscribeEvaluationNotifications } from "../../utils/evaluationEvents.js";
 import { handleCrawlerEvent, subscribeCrawlerNotifications } from "../../utils/crawlerEvents.js";
@@ -26,6 +27,7 @@ let nextId = 0;
  * cima ou o foco está dentro (WCAG 2.2.1) e retoma com o tempo que faltava.
  */
 const Toast = ({ toast, onDismiss, onClose }) => {
+  const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const remainingRef = useRef(AUTO_CLOSE_MS);
@@ -59,7 +61,7 @@ const Toast = ({ toast, onDismiss, onClose }) => {
         <button
           type="button"
           className="btn-close btn-close-white me-2 m-auto"
-          aria-label="Fechar notificação"
+          aria-label={t("TOASTS.close")}
           onClick={(event) => onClose(toast.id, event.currentTarget)}
         />
       </div>
