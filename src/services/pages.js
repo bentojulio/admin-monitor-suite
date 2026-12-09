@@ -39,9 +39,9 @@ export const getDeletePagesErrorKey = (error) => {
 
 /**
  * Criar páginas (Page > PageController_create_v2):
- * POST /v2/pages/website/{websiteId}/page com body { websiteId: number, pagesUrl: string[] }
- * (ambos obrigatórios, pagesUrl com pelo menos um URL). Exige `website:can_edit` e responde
- * 400 com dados inválidos ou URL duplicado. Substitui o POST /v2/pages com `tag`.
+ * POST /v2/pages/website/{websiteId}/page com body { pagesUrl: string[] } (pelo menos um URL).
+ * Desde o changelog da API v2 de 2026-12-09 o websiteId só vai na rota. Exige `website:can_edit`
+ * e responde 400 com dados inválidos ou URL duplicado. Substitui o POST /v2/pages com `tag`.
  */
 export const createPages = (websiteId, urls) => {
   const id = Number(websiteId);
@@ -49,7 +49,7 @@ export const createPages = (websiteId, urls) => {
   if (!Number.isInteger(id) || id <= 0 || pagesUrl.length === 0) {
     return Promise.reject(new Error("createPages: website id and at least one URL are required"));
   }
-  return api.post(`/pages/website/${id}/page`, { websiteId: id, pagesUrl });
+  return api.post(`/pages/website/${id}/page`, { pagesUrl });
 };
 
 const SITEMAP_MAX_BYTES = 5 * 1024 * 1024;

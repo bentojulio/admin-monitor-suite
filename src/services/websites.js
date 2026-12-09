@@ -103,3 +103,28 @@ export const listWebsites = ({ page = 1, limit = 100, filters, sorts } = {}) => 
   if (sorts && Object.keys(sorts).length > 0) query.sorts = sorts;
   return api.get(`/websites?${qs.stringify(query)}`);
 };
+
+const unwrapData = (response) => {
+  const body = response?.data;
+  return body && typeof body === "object" && "data" in body ? body.data : body;
+};
+
+/**
+ * Lê a resposta de GET /v2/websites/:websiteId/stamp.
+ * Desde o changelog da API v2 de 2026-12-09 o selo é
+ * { id, websiteId, stamp, stampDate, createdAt, updatedAt }: a data do selo é `stampDate`.
+ */
+export const readWebsiteStamp = (response) => {
+  const stamp = unwrapData(response);
+  return { level: stamp?.stamp || "", date: stamp?.stampDate || "" };
+};
+
+/**
+ * Lê a resposta de GET /v2/websites/:websiteId/declaration.
+ * Formato: { id, websiteId, declaration, declarationDate, createdAt, updatedAt };
+ * a data da declaração é `declarationDate`.
+ */
+export const readWebsiteDeclaration = (response) => {
+  const declaration = unwrapData(response);
+  return { level: declaration?.declaration || "", date: declaration?.declarationDate || "" };
+};

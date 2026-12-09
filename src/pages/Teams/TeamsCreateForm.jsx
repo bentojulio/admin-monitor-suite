@@ -8,6 +8,13 @@ import { api } from "../../config/api";
 import { Modal } from "../../components/Modal";
 import MultiSelectTable from "../../components/MultiSelectTable";
 import qs from "qs";
+import {
+  createTeam,
+  getCreatedTeamId,
+  renameTeam,
+  updateTeamMembers,
+  updateTeamWebsites,
+} from "../../services/teams";
 
 const TeamsCreateForm = () => {
   const {
@@ -34,6 +41,7 @@ const TeamsCreateForm = () => {
   const [userOptions, setUserOptions] = useState([]);
   const [selectedUsers, setSelectedUsers] = useState([]);
   const originalUserIdsRef = React.useRef([]);
+  const originalTeamNameRef = React.useRef("");
 
   const watchedTeamName = watch("teamName");
 
@@ -96,6 +104,7 @@ const TeamsCreateForm = () => {
           // so a single call is enough to prefill both tables.
           const teamResponse = await api.get(`/teams/${id}`);
           const team = teamResponse.data?.data ?? teamResponse.data;
+          originalTeamNameRef.current = team.teamName ?? "";
           setValue("teamName", team.teamName);
 
           const teamWebsites = team.websites ?? [];
@@ -139,11 +148,14 @@ const TeamsCreateForm = () => {
     try {
       let teamId = id;
 
-      // There is no route to rename an existing team, so on edit we only sync
-      // websites/members below and leave the name untouched.
+      // Creating only takes { teamName }; websites and members are associated below.
+      // On edit the name is renamed with PATCH /teams/:id only when it changed.
       if (!id) {
-        const response = await api.post("/teams", { teamName: data.teamName });
-        teamId = response.data?.data?.id ?? response.data?.id;
+        const response = await createTeam(data.teamName);
+        teamId = getCreatedTeamId(response);
+      } else if (data.teamName && data.teamName !== originalTeamNameRef.current) {
+        await renameTeam(id, data.teamName);
+        originalTeamNameRef.current = data.teamName;
       }
 
       const currentWebsiteIds = new Set(selectedWebsites.map((item) => Number(item.value)));
@@ -159,12 +171,12 @@ const TeamsCreateForm = () => {
       const associations = [];
       if (websitesToAdd.length > 0 || websitesToRemove.length > 0) {
         associations.push(
-          api.patch(`/teams/${teamId}/websites`, { add: websitesToAdd, remove: websitesToRemove })
+          updateTeamWebsites(teamId, { add: websitesToAdd, remove: websitesToRemove })
         );
       }
       if (usersToAdd.length > 0 || usersToRemove.length > 0) {
         associations.push(
-          api.patch(`/teams/${teamId}/members`, { add: usersToAdd, remove: usersToRemove })
+          updateTeamMembers(teamId, { add: usersToAdd, remove: usersToRemove })
         );
       }
       await Promise.all(associations);
@@ -205,7 +217,6 @@ const TeamsCreateForm = () => {
             darkTheme={theme}
             value={watchedTeamName}
             placeholder="Nome da equipa"
-            disabled={!!id}
             {...register("teamName", {
               required: <div dangerouslySetInnerHTML={{ __html: t("MISC.required_field") }} />,
               maxLength: { value: 200, message: "O nome não pode exceder 200 caracteres" },
@@ -214,11 +225,6 @@ const TeamsCreateForm = () => {
             error={errors.teamName?.message}
             autoComplete="off"
           />
-          {id && (
-            <p className="text-muted" style={{ marginTop: "-8px" }}>
-              O nome da equipa não pode ser alterado depois de criada.
-            </p>
-          )}
           {!id && (
             <p className="text-muted" style={{ marginTop: "-8px" }}>
               Não é obrigatório associar utilizadores ou sítios web no momento da criação da equipa.

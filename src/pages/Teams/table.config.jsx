@@ -79,4 +79,8 @@ export const paginationButtonsTexts = [
 ];
 
 // Table column property -> backend sort field (sorts[field]=ASC|DESC)
-export const sortFields = { TeamName: "teamName" };
+export const sortFields = {
+  TeamName: "teamName",
+  Utilizadores: "usersCount",
+  SitiosWeb: "websitesCount",
+};

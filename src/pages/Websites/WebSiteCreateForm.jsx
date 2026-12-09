@@ -15,6 +15,8 @@ import {
   getWebsiteUrlErrorKey,
   isSameWebsiteUrl,
   normalizeWebsiteUrl,
+  readWebsiteDeclaration,
+  readWebsiteStamp,
   updateWebsiteUrl,
 } from '../../services/websites';
 import {
@@ -238,11 +240,9 @@ const WebSiteCreateForm = () => {
         let declarationDate = "";
         try {
           const declarationResponse = await api.get(`/websites/${id}/declaration`);
-          const declaration = declarationResponse.data?.data ?? declarationResponse.data;
-          if (declaration?.declaration) declarationLevel = declaration.declaration;
-          if (declaration?.updatedAt || declaration?.createdAt) {
-            declarationDate = declaration.updatedAt || declaration.createdAt;
-          }
+          const declaration = readWebsiteDeclaration(declarationResponse);
+          declarationLevel = declaration.level;
+          declarationDate = declaration.date;
         } catch (declarationError) {
           console.error('Error fetching website declaration:', declarationError);
         }
@@ -254,11 +254,9 @@ const WebSiteCreateForm = () => {
         let stampDate = "";
         try {
           const stampResponse = await api.get(`/websites/${id}/stamp`);
-          const stamp = stampResponse.data?.data ?? stampResponse.data;
-          if (stamp?.stamp) stampLevel = stamp.stamp;
-          if (stamp?.updatedAt || stamp?.createdAt) {
-            stampDate = stamp.updatedAt || stamp.createdAt;
-          }
+          const stamp = readWebsiteStamp(stampResponse);
+          stampLevel = stamp.level;
+          stampDate = stamp.date;
         } catch (stampError) {
           console.error('Error fetching website stamp:', stampError);
         }
