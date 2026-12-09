@@ -271,3 +271,36 @@ describe("T4 ecrã: EvaluationUploads com os serviços reais", () => {
     await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("T4 defeito: reenvio depois de uma falha parcial", () => {
+  beforeEach(installHttp);
+  afterEach(restoreHttp);
+
+  // Defeito T4-D1 (arte-tester-funcional): depois de um envio com falhas, a seleção mantém os
+  // ficheiros que já foram enviados com sucesso; ao carregar outra vez em Enviar, esses ficheiros
+  // são enviados de novo com uma Idempotency-Key nova, o que cria uploads (e avaliações) duplicados.
+  // Fica it.fails até a correção chegar.
+  it.fails("ao reenviar, só os ficheiros que falharam voltam a ser enviados", async () => {
+    let completes = 0;
+    reply = fakeServer({
+      complete: (id) => {
+        completes += 1;
+        return completes === 2
+          ? { data: { message: "Relatório inválido" }, status: 400 }
+          : { data: { uploadId: id, status: "PENDING" }, status: 202 };
+      },
+    });
+    render(<EvaluationUploads websiteId={3} pageId={9} />);
+    await screen.findByText("EVALUATION_UPLOADS.list_empty");
+
+    pick([jsonFile("ok.json"), jsonFile("falha.json")]);
+    send();
+    await waitFor(() => expect(alertRegion()).toHaveTextContent("falha.json: Relatório inválido"));
+    expect(createCalls()).toHaveLength(2);
+
+    send();
+    await waitFor(() => expect(completeCalls()).toHaveLength(3));
+    // Esperado: só falha.json é reenviado (3 criações no total). Obtido: 4, ok.json vai outra vez.
+    expect(createCalls()).toHaveLength(3);
+  });
+});
