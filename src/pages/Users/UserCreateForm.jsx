@@ -9,6 +9,7 @@ import { api } from '../../config/api';
 import { Modal } from '../../components/Modal';
 import MultiSelectTable from '../../components/MultiSelectTable';
 import { buildPasswordValidation, getPasswordRequirements } from '../../utils/passwordRules';
+import { updateUser } from '../../services/users';
 
 const UsersCreateForm = () => {
     const { register, handleSubmit, formState: { errors }, setValue, watch, reset } = useForm({ mode: 'onChange' });
@@ -154,15 +155,11 @@ const UsersCreateForm = () => {
             let userId = id;
 
             if (id) {
-                const payload = {
-                    id: Number(id),
+                await updateUser(id, {
                     role: role === '1' ? "nimda" : "monitor",
                     permission: permission,
-                };
-                if (role === '2' && data.ccNumber) {
-                    payload.ccNumber = data.ccNumber;
-                }
-                await api.patch('/users', payload);
+                    ccNumber: role === '2' ? data.ccNumber : undefined,
+                });
             } else {
                 const payload = {
                     username: data.username,

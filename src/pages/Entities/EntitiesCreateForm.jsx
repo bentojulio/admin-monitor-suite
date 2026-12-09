@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { api } from '../../config/api';
 import { Modal } from '../../components/Modal';
 import { extractNavigationContext } from '../../utils/navigation';
+import { updateInstitution, getUpdatedInstitution } from '../../services/institutions';
 
 const EntitiesCreateForm = () => {
     const { register, handleSubmit, formState: { errors }, setValue, watch, reset } = useForm({ mode: 'onChange' });
@@ -64,13 +65,19 @@ const EntitiesCreateForm = () => {
             };
             let response;
             if (id) {
-                response = await api.patch('/institutions', { institutionId: Number(id), ...payload });
+                response = await updateInstitution(id, payload);
             } else {
                 response = await api.post('/institutions', payload);
             }
             if (response.status === 201 || response.status === 200) {
                 setFeedbackMessage(id ? "Instituição atualizada com sucesso!" : "Instituição criada com sucesso!");
-                reset();
+                // O PATCH devolve a instituição atualizada: o formulário fica com os valores guardados.
+                const updated = id ? getUpdatedInstitution(response) : null;
+                if (updated) {
+                    reset({ entityName: updated.shortName ?? payload.shortName, fullName: updated.longName ?? '' });
+                } else {
+                    reset();
+                }
             } else {
                 setFeedbackMessage("Erro ao salvar instituição. Tente novamente.");
             }

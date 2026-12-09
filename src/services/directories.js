@@ -16,3 +16,10 @@ export const listDirectories = ({ page = 1, limit = 100, filters, sorts } = {}) 
 /** Aceita os dois nomes que o campo já teve na API (isInObservatory na v2 atual, showInObservatory no DTO antigo). */
 export const isDirectoryInObservatory = (directory) =>
   Boolean(directory?.isInObservatory ?? directory?.showInObservatory);
+
+/**
+ * PATCH /v2/directories/:directoryId { name, strategy, isInObservatory }.
+ * Desde o changelog da API v2 de 2026-12-09 o id vai na rota e não no corpo.
+ */
+export const updateDirectory = (directoryId, { name, strategy, isInObservatory } = {}) =>
+  api.patch(`/directories/${encodeURIComponent(directoryId)}`, { name, strategy, isInObservatory });

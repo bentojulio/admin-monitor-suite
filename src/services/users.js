@@ -31,3 +31,14 @@ export const getUpdateMeErrorKey = (error) => {
       return "CHANGE_PASSWORD.errors.generic";
   }
 };
+
+/**
+ * PATCH /v2/users/:id { role, permission, ccNumber? }.
+ * Desde o changelog da API v2 de 2026-12-09 o id vai na rota e não no corpo.
+ * `ccNumber` só segue quando é indicado.
+ */
+export const updateUser = (userId, { role, permission, ccNumber } = {}) => {
+  const body = { role, permission };
+  if (ccNumber) body.ccNumber = ccNumber;
+  return api.patch(`/users/${encodeURIComponent(userId)}`, body);
+};

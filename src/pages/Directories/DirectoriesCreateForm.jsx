@@ -9,6 +9,7 @@ import { api } from '../../config/api';
 import { Modal } from '../../components/Modal';
 import { extractNavigationContext } from '../../utils/navigation';
 import MultiSelectTable from '../../components/MultiSelectTable';
+import { updateDirectory } from '../../services/directories';
 
 const DirectoriesCreateForm = () => {
     const { register, handleSubmit, formState: { errors }, setValue, watch, trigger, reset } = useForm({
@@ -125,8 +126,6 @@ const DirectoriesCreateForm = () => {
             setShowFeedbackModal(true);
             return;
         }
-        console.log(format)
-
         setIsSubmitting(true);
         try {
             let formData = {
@@ -138,8 +137,7 @@ const DirectoriesCreateForm = () => {
             let response;
             let directoryId = id;
             if (id) {
-                formData.directoryId = id;
-                response = await api.patch(`/directories`, formData);
+                response = await updateDirectory(id, formData);
             } else {
                 response = await api.post('/directories', formData);
                 directoryId = response.data?.data?.id ?? response.data?.id;
