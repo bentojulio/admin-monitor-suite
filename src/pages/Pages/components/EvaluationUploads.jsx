@@ -8,6 +8,7 @@ import FileInput from "../../../components/FileInput";
 import {
   getUploadErrorMessage,
   listUploads,
+  newIdempotencyKey,
   uploadEvaluationFile,
   validateUploadFile,
 } from "../../../services/evaluationUploads";
@@ -29,6 +30,13 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
   // que pedem dados, senão a lista volta a ser pedida a cada render.
   const tRef = useRef(t);
   tRef.current = t;
+  // Chave de idempotência por ficheiro (objeto File). Reutiliza-se num reenvio enquanto o
+  // servidor não confirmou a criação do upload (falha de rede ou 5xx no POST: o resultado é
+  // desconhecido e repetir com a mesma chave não cria um duplicado). Depois do 201 a chave
+  // fica gasta nesse upload e um reenvio é um upload novo.
+  const idempotencyKeysRef = useRef(new WeakMap());
+  // Pedido de foco no campo, cumprido depois do render (para o erro já estar na descrição).
+  const [focusRequest, setFocusRequest] = useState(0);
 
   const [files, setFiles] = useState([]);
   const [fileError, setFileError] = useState("");
@@ -56,11 +64,16 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
     loadUploads();
   }, [loadUploads]);
 
+  useEffect(() => {
+    if (focusRequest > 0) inputRef.current?.focus();
+  }, [focusRequest]);
+
   // Resultado do processamento em tempo real.
   useEffect(
     () =>
       subscribeUploadEvents((upload) => {
-        if (String(upload.pageId) !== String(pageId)) return;
+        // Eventos de outras páginas não são tratados aqui e seguem para os toasts.
+        if (String(upload.pageId) !== String(pageId)) return false;
         setUploads((current) => {
           const exists = current.some((item) => item.uploadId === upload.uploadId);
           if (!exists) return current;
@@ -78,6 +91,7 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
         }
         // O evento pode chegar antes de o upload aparecer na lista: volta a pedir a lista.
         loadUploads();
+        return true;
       }),
     [pageId, loadUploads]
   );
@@ -95,37 +109,61 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
     if (inputRef.current) inputRef.current.value = "";
   };
 
+  // Deixa no campo só os ficheiros indicados (os que falharam), quando o browser o permite.
+  const keepOnlyInInput = (remaining) => {
+    setFiles(remaining);
+    const input = inputRef.current;
+    if (!input || typeof DataTransfer === "undefined") return;
+    try {
+      const transfer = new DataTransfer();
+      remaining.forEach((file) => transfer.items.add(file));
+      input.files = transfer.files;
+    } catch {
+      // sem DataTransfer: o estado `files` continua a mandar no próximo envio
+    }
+  };
+
   const handleSend = async () => {
     setStatus("");
     setAlert("");
     if (files.length === 0) {
       setFileError(t("EVALUATION_UPLOADS.errors.no_file"));
-      inputRef.current?.focus();
+      setFocusRequest((n) => n + 1);
       return;
     }
     if (fileError) {
-      inputRef.current?.focus();
+      setFocusRequest((n) => n + 1);
       return;
     }
     setSending(true);
     setStatus(t("EVALUATION_UPLOADS.sending", { count: files.length }));
     const failures = [];
+    const failedFiles = [];
     let completed = false;
     let sent = 0;
+    const keys = idempotencyKeysRef.current;
     // Um ficheiro de cada vez: cada um tem a sua chave de idempotência e o seu URL de 5 minutos.
     for (const file of files) {
+      if (!keys.has(file)) keys.set(file, newIdempotencyKey());
       try {
-        const upload = await uploadEvaluationFile(websiteId, pageId, file);
+        const upload = await uploadEvaluationFile(websiteId, pageId, file, {
+          idempotencyKey: keys.get(file),
+          onCreated: () => keys.delete(file),
+        });
         sent += 1;
         if (upload?.status === "COMPLETED") completed = true;
       } catch (error) {
+        failedFiles.push(file);
         failures.push(`${file.name}: ${getUploadErrorMessage(error, t)}`);
       }
     }
     setSending(false);
     setStatus(sent > 0 ? t("EVALUATION_UPLOADS.sent", { count: sent }) : "");
     setAlert(failures.join(" "));
-    if (failures.length === 0) resetInput();
+    // Depois do envio a seleção fica só com os ficheiros que falharam: um novo Enviar
+    // não volta a enviar os que já passaram.
+    if (failedFiles.length === 0) resetInput();
+    else keepOnlyInInput(failedFiles);
     await loadUploads();
     if (completed) onCompleted?.();
   };

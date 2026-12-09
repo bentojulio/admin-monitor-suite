@@ -7,7 +7,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import EvaluationUploads from "../../pages/Pages/components/EvaluationUploads";
 import { listUploads, uploadEvaluationFile } from "../../services/evaluationUploads";
 import { handleUploadEvent, subscribeUploadNotifications } from "../../utils/evaluationUploadEvents";
-import { defeito } from "./helpers";
 
 vi.mock("../../context/ThemeContext", () => ({ useTheme: () => ({ theme: "light" }) }));
 vi.mock("../../i18n", () => ({ default: { t: (key) => key } }));
@@ -62,7 +61,7 @@ describe("T4 a11y: campo de ficheiro (wrapper local) (1.3.1, 3.3.2, 4.1.2)", () 
     );
   });
 
-  defeito("o erro de validação ao escolher o ficheiro é anunciado (região viva presente antes)", async () => {
+  it("o erro de validação ao escolher o ficheiro é anunciado (região viva presente antes)", async () => {
     render(<EvaluationUploads websiteId={3} pageId={9} />);
     await screen.findByText("EVALUATION_UPLOADS.list_empty");
     // O contentor do erro tem de existir antes, com aria-live ou role=alert, para ser anunciado.
@@ -72,7 +71,7 @@ describe("T4 a11y: campo de ficheiro (wrapper local) (1.3.1, 3.3.2, 4.1.2)", () 
     expect(liveBefore.some((node) => node.contains(errorNode))).toBe(true);
   });
 
-  defeito(
+  it(
     "Enviar sem ficheiro: quando o foco chega ao campo, o erro já está na descrição",
     async () => {
       render(<EvaluationUploads websiteId={3} pageId={9} />);
@@ -178,7 +177,7 @@ describe("T4 a11y: mensagens de estado (4.1.3)", () => {
     expect(toasts).toEqual([]);
   });
 
-  defeito("um upload de outra página termina com este ecrã aberto: o resultado não se perde (toast)", async () => {
+  it("um upload de outra página termina com este ecrã aberto: o resultado não se perde (toast)", async () => {
     render(<EvaluationUploads websiteId={3} pageId={9} />);
     await screen.findByText("EVALUATION_UPLOADS.list_empty");
     act(() =>

@@ -5,7 +5,8 @@ import i18n from "../i18n";
  * { uploadId, pageId, status, errorMessage, evaluationId }.
  *
  * Os ecrãs que mostram uploads (ViewPages) subscrevem com subscribeUploadEvents e anunciam
- * o resultado na sua própria região aria-live. Quando nenhum ecrã está a ouvir, o resultado
+ * o resultado na sua própria região aria-live. Cada subscritor devolve true quando tratou o
+ * evento (por exemplo, por ser da página que está aberta). Quando nenhum o trata, o resultado
  * segue para os toasts, para não se perder nem ser anunciado duas vezes.
  */
 
@@ -24,10 +25,11 @@ export const handleUploadEvent = (payload) => {
     errorMessage: payload.errorMessage ?? null,
     evaluationId: payload.evaluationId ?? null,
   };
-  if (handlers.size > 0) {
-    handlers.forEach((fn) => fn(upload));
-    return;
-  }
+  let handled = false;
+  handlers.forEach((fn) => {
+    if (fn(upload) === true) handled = true;
+  });
+  if (handled) return;
   if (upload.status === "COMPLETED") {
     notify({ type: "success", title: "", message: i18n.t("EVALUATION_UPLOADS.event_completed", { page: upload.pageId }) });
   } else if (upload.status === "FAILED") {
@@ -39,7 +41,10 @@ export const handleUploadEvent = (payload) => {
   }
 };
 
-/** Recebe cada upload terminado: { uploadId, pageId, status, errorMessage, evaluationId }. */
+/**
+ * Recebe cada upload terminado: { uploadId, pageId, status, errorMessage, evaluationId }.
+ * O subscritor devolve true se tratou o evento; senão o evento vai para os toasts.
+ */
 export const subscribeUploadEvents = (fn) => {
   handlers.add(fn);
   return () => handlers.delete(fn);

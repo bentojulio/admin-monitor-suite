@@ -31,11 +31,10 @@ const FileInput = forwardRef(function FileInput(
         aria-describedby={describedBy}
         onChange={(event) => onChange?.(Array.from(event.target.files || []), event)}
       />
-      {error && (
-        <div id={errorId} className="invalid-feedback d-block">
-          {error}
-        </div>
-      )}
+      {/* O contentor do erro existe sempre e é uma região viva: o erro é anunciado quando aparece. */}
+      <div id={`${id}-error`} className="invalid-feedback d-block" aria-live="polite">
+        {error || null}
+      </div>
     </div>
   );
 });

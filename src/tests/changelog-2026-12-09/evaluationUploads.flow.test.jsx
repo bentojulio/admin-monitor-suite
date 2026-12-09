@@ -280,7 +280,7 @@ describe("T4 defeito: reenvio depois de uma falha parcial", () => {
   // ficheiros que já foram enviados com sucesso; ao carregar outra vez em Enviar, esses ficheiros
   // são enviados de novo com uma Idempotency-Key nova, o que cria uploads (e avaliações) duplicados.
   // Fica it.fails até a correção chegar.
-  it.fails("ao reenviar, só os ficheiros que falharam voltam a ser enviados", async () => {
+  it("ao reenviar, só os ficheiros que falharam voltam a ser enviados", async () => {
     let completes = 0;
     reply = fakeServer({
       complete: (id) => {

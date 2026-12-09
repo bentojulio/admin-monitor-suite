@@ -34,7 +34,8 @@ describe("eventos SSE", () => {
   });
 
   it("evaluation-upload:finished vai para o ecrã que está a ouvir e não para os toasts", () => {
-    const screen = vi.fn();
+    // O ecrã devolve true quando trata o evento (é da página que tem aberta).
+    const screen = vi.fn(() => true);
     const toast = vi.fn();
     unsubscribers.push(subscribeUploadNotifications(toast));
     const off = subscribeUploadEvents(screen);
@@ -42,6 +43,15 @@ describe("eventos SSE", () => {
     off();
     expect(screen).toHaveBeenCalledWith({ uploadId: "u1", pageId: 3, status: "COMPLETED", errorMessage: null, evaluationId: 8 });
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("um ecrã que não trata o evento (outra página) deixa-o seguir para os toasts", () => {
+    const toast = vi.fn();
+    unsubscribers.push(subscribeUploadNotifications(toast));
+    const off = subscribeUploadEvents(() => false);
+    handleUploadEvent({ event: "evaluation-upload:finished", uploadId: "u4", pageId: 10, status: "COMPLETED" });
+    off();
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 
   it("sem ecrã a ouvir, evaluation-upload:finished gera um toast de sucesso ou de erro", () => {

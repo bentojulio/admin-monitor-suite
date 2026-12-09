@@ -61,8 +61,8 @@ describe("EvaluationUploads", () => {
     fireEvent.click(screen.getByRole("button", { name: "EVALUATION_UPLOADS.send_button" }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("b.json: Relatório de outra página"));
-    expect(uploadEvaluationFile).toHaveBeenNthCalledWith(1, 3, 9, a);
-    expect(uploadEvaluationFile).toHaveBeenNthCalledWith(2, 3, 9, b);
+    expect(uploadEvaluationFile).toHaveBeenNthCalledWith(1, 3, 9, a, expect.objectContaining({ idempotencyKey: expect.any(String) }));
+    expect(uploadEvaluationFile).toHaveBeenNthCalledWith(2, 3, 9, b, expect.objectContaining({ idempotencyKey: expect.any(String) }));
     expect(screen.getByRole("status")).toHaveTextContent("EVALUATION_UPLOADS.sent");
     expect(await screen.findByText("EVALUATION_UPLOADS.status.PENDING")).toBeInTheDocument();
   });
@@ -117,5 +117,46 @@ describe("EvaluationUploads: pedidos da lista", () => {
     vi.mocked(listUploads).mockRejectedValue({ response: { status: 403 } });
     render(<EvaluationUploads websiteId={3} pageId={9} />);
     expect(await screen.findByText("EVALUATION_UPLOADS.errors.forbidden")).toHaveAttribute("role", "alert");
+  });
+});
+
+describe("EvaluationUploads: chave de idempotência no reenvio", () => {
+  beforeEach(() => {
+    vi.mocked(listUploads).mockReset().mockResolvedValue([]);
+    vi.mocked(uploadEvaluationFile).mockReset();
+  });
+
+  const sendOnce = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "EVALUATION_UPLOADS.send_button" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "EVALUATION_UPLOADS.send_button" })).toBeEnabled());
+  };
+
+  it("reutiliza a chave quando a criação não foi confirmada (falha de rede no POST)", async () => {
+    vi.mocked(uploadEvaluationFile)
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValueOnce({ uploadId: "u1", status: "PENDING" });
+    render(<EvaluationUploads websiteId={3} pageId={9} />);
+    await screen.findByText("EVALUATION_UPLOADS.list_empty");
+    pick([jsonFile("a.json")]);
+    await sendOnce();
+    await sendOnce();
+    const [first, second] = vi.mocked(uploadEvaluationFile).mock.calls.map((call) => call[3].idempotencyKey);
+    expect(second).toBe(first);
+  });
+
+  it("usa uma chave nova quando o upload já tinha sido criado e falhou depois", async () => {
+    vi.mocked(uploadEvaluationFile)
+      .mockImplementationOnce(async (_w, _p, _f, { onCreated }) => {
+        onCreated({ uploadId: "u1" });
+        throw { response: { status: 400, data: { message: "Relatório inválido" } } };
+      })
+      .mockResolvedValueOnce({ uploadId: "u2", status: "PENDING" });
+    render(<EvaluationUploads websiteId={3} pageId={9} />);
+    await screen.findByText("EVALUATION_UPLOADS.list_empty");
+    pick([jsonFile("a.json")]);
+    await sendOnce();
+    await sendOnce();
+    const [first, second] = vi.mocked(uploadEvaluationFile).mock.calls.map((call) => call[3].idempotencyKey);
+    expect(second).not.toBe(first);
   });
 });

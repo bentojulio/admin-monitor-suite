@@ -82,8 +82,15 @@ export const listUploads = async (websiteId, pageId) => {
 /**
  * Envia um ficheiro: valida, pede o URL, faz o PUT e confirma.
  * Devolve o upload devolvido pelo complete.
+ * `onCreated({ uploadId })` é chamado quando o servidor confirma a criação (201): a partir daí
+ * a chave de idempotência já está gasta nesse upload.
  */
-export const uploadEvaluationFile = async (websiteId, pageId, file, { fetchImpl, idempotencyKey = newIdempotencyKey() } = {}) => {
+export const uploadEvaluationFile = async (
+  websiteId,
+  pageId,
+  file,
+  { fetchImpl, idempotencyKey = newIdempotencyKey(), onCreated } = {}
+) => {
   const invalid = validateUploadFile(file);
   if (invalid) {
     const error = new Error(invalid);
@@ -92,6 +99,7 @@ export const uploadEvaluationFile = async (websiteId, pageId, file, { fetchImpl,
   }
   const { uploadId, url } = (await createUpload(websiteId, pageId, { idempotencyKey })) ?? {};
   if (!uploadId || !url) throw new Error("upload: missing uploadId or url");
+  onCreated?.({ uploadId });
   await putUploadFile(url, file, fetchImpl ? { fetchImpl } : undefined);
   return completeUpload(websiteId, pageId, uploadId);
 };
