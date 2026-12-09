@@ -98,3 +98,24 @@ describe("EvaluationUploads", () => {
     expect(onCompleted).not.toHaveBeenCalled();
   });
 });
+
+describe("EvaluationUploads: pedidos da lista", () => {
+  beforeEach(() => {
+    vi.mocked(listUploads).mockReset().mockResolvedValue([]);
+  });
+
+  it("pede a lista uma só vez ao montar, mesmo com re-renders (t muda de identidade a cada render)", async () => {
+    const { rerender } = render(<EvaluationUploads websiteId={3} pageId={9} />);
+    await screen.findByText("EVALUATION_UPLOADS.list_empty");
+    rerender(<EvaluationUploads websiteId={3} pageId={9} />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(listUploads).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("EVALUATION_UPLOADS.list_empty")).toBeInTheDocument();
+  });
+
+  it("mostra o erro da lista com role=alert", async () => {
+    vi.mocked(listUploads).mockRejectedValue({ response: { status: 403 } });
+    render(<EvaluationUploads websiteId={3} pageId={9} />);
+    expect(await screen.findByText("EVALUATION_UPLOADS.errors.forbidden")).toHaveAttribute("role", "alert");
+  });
+});

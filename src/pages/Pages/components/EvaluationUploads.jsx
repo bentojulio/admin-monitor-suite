@@ -25,27 +25,32 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
   const inputRef = useRef(null);
   const onCompletedRef = useRef(onCompleted);
   onCompletedRef.current = onCompleted;
+  // `t` muda de identidade (mudança de idioma, mocks): não pode ser dependência dos efeitos
+  // que pedem dados, senão a lista volta a ser pedida a cada render.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [files, setFiles] = useState([]);
   const [fileError, setFileError] = useState("");
   const [sending, setSending] = useState(false);
   const [uploads, setUploads] = useState([]);
   const [listLoading, setListLoading] = useState(true);
-  const [listError, setListError] = useState("");
+  // Guarda o erro e não a mensagem: a tradução é feita no render.
+  const [listError, setListError] = useState(null);
   const [status, setStatus] = useState("");
   const [alert, setAlert] = useState("");
 
   const loadUploads = useCallback(async () => {
     setListLoading(true);
-    setListError("");
+    setListError(null);
     try {
       setUploads(await listUploads(websiteId, pageId));
     } catch (error) {
-      setListError(getUploadErrorMessage(error, t));
+      setListError(error);
     } finally {
       setListLoading(false);
     }
-  }, [websiteId, pageId, t]);
+  }, [websiteId, pageId]);
 
   useEffect(() => {
     loadUploads();
@@ -66,15 +71,15 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
           );
         });
         if (upload.status === "COMPLETED") {
-          setStatus(t("EVALUATION_UPLOADS.live_completed"));
+          setStatus(tRef.current("EVALUATION_UPLOADS.live_completed"));
           onCompletedRef.current?.();
         } else if (upload.status === "FAILED") {
-          setAlert(t("EVALUATION_UPLOADS.live_failed", { reason: upload.errorMessage || "-" }));
+          setAlert(tRef.current("EVALUATION_UPLOADS.live_failed", { reason: upload.errorMessage || "-" }));
         }
         // O evento pode chegar antes de o upload aparecer na lista: volta a pedir a lista.
         loadUploads();
       }),
-    [pageId, t, loadUploads]
+    [pageId, loadUploads]
   );
 
   const handleFilesChange = (selected) => {
@@ -157,7 +162,7 @@ const EvaluationUploads = ({ websiteId, pageId, onCompleted }) => {
 
       <h3 className="h5 mt-4">{t("EVALUATION_UPLOADS.list_title")}</h3>
       {listLoading && uploads.length === 0 && <p>{t("EVALUATION_UPLOADS.list_loading")}</p>}
-      {!listLoading && listError && <p role="alert">{listError}</p>}
+      {!listLoading && listError && <p role="alert">{getUploadErrorMessage(listError, t)}</p>}
       {!listLoading && !listError && uploads.length === 0 && <p>{t("EVALUATION_UPLOADS.list_empty")}</p>}
       {uploads.length > 0 && (
         <table className="table">
