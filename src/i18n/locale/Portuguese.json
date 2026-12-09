@@ -687,6 +687,36 @@
     "event_completed": "Relatório importado: a avaliação da página {{page}} está disponível.",
     "event_failed": "Não foi possível importar o relatório da página {{page}}. Motivo: {{reason}}"
   },
+  "QUEUES": {
+    "names": {
+      "ams": "AMS",
+      "monitor": "MyMonitor",
+      "quarterly": "trimestral"
+    },
+    "metrics_title": "Fila de avaliações {{queue}}",
+    "loading": "A carregar as métricas da fila…",
+    "waiting": "Em espera",
+    "active": "Em avaliação",
+    "errors_count": "Com erro",
+    "cancel_button": "Cancelar avaliações da fila {{queue}}",
+    "confirm_title": "Cancelar avaliações",
+    "confirm_message": "Vai cancelar as avaliações da fila {{queue}}. Esta ação não pode ser desfeita. Quer continuar?",
+    "confirm_yes": "Sim, cancelar",
+    "confirm_no": "Não",
+    "cancelling": "A cancelar…",
+    "cancel_success_one": "Foi cancelada {{count}} avaliação da fila {{queue}}.",
+    "cancel_success_other": "Foram canceladas {{count}} avaliações da fila {{queue}}.",
+    "quarterly_title": "Avaliação trimestral",
+    "quarterly_description": "Fila das avaliações trimestrais dos sítios web publicados no Observatório.",
+    "board_title": "Painel das filas (Bull Board)",
+    "board_description": "Abre o painel das filas numa janela nova. O acesso é de uso único e expira ao fim de 30 segundos.",
+    "board_button": "Abrir painel das filas",
+    "errors": {
+      "forbidden": "Não tem permissão para gerir as filas de avaliação.",
+      "popup_blocked": "O navegador bloqueou a janela nova. Permita janelas de contexto para este sítio e tente novamente.",
+      "generic": "Não foi possível concluir o pedido às filas de avaliação. Tente novamente."
+    }
+  },
   "EVALUATIONS": {
     "event_started_by": "Avaliação iniciada por {{actor}}: sítio web {{website}}{{scope}}.",
     "event_started": "Avaliação iniciada: sítio web {{website}}{{scope}}.",

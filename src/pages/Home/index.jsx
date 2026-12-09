@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, Button, Breadcrumb, Input } from "@a12e/accessmonitor-ds";
 import { Link } from "react-router-dom";
 import CardAvaliation from "../../components/CardAvaliation";
@@ -7,10 +7,18 @@ import { useTheme } from "../../context/ThemeContext";
 import { useTranslation } from 'react-i18next';
 import { api } from "../../config/api";
 import { Modal } from "../../components/Modal";
-import { usePermissions } from "../../context/AuthContext";
+import { useAuth, usePermissions } from "../../context/AuthContext";
+import QueueMetrics from "../../components/QueueMetrics";
+import { getQueueErrorKey, getQueueMetrics, openBoardAccess } from "../../services/queues";
+import { AUTHORIZATION_LEVELS } from "../../utils/permissions";
+import { useGlobalEvaluationState } from "../../utils/globalEvaluationEvents";
 
 const Home = () => {
     const { canCreate, canEdit, canDelete } = usePermissions();
+    const { authorizationLevel } = useAuth();
+    // Filas de avaliação (T7): só para o nível MANAGER.
+    const isManager = String(authorizationLevel || "").toLowerCase() === AUTHORIZATION_LEVELS.MANAGER;
+    const { finishedTick: globalEvaluationTick } = useGlobalEvaluationState();
     const breadcrumbs = [
         { children: <Link to="/dashboard/home">Início</Link> },
     ];
@@ -112,6 +120,49 @@ const Home = () => {
     }
     const { theme } = useTheme();
     const { t } = useTranslation();
+    const [queueMetrics, setQueueMetrics] = useState(null);
+    const [queueMetricsLoading, setQueueMetricsLoading] = useState(false);
+    const [queueMetricsError, setQueueMetricsError] = useState("");
+    const [boardError, setBoardError] = useState("");
+    const [openingBoard, setOpeningBoard] = useState(false);
+
+    const loadQueueMetrics = useCallback(async () => {
+        setQueueMetricsLoading(true);
+        setQueueMetricsError("");
+        try {
+            setQueueMetrics(await getQueueMetrics());
+        } catch (error) {
+            setQueueMetricsError(t(getQueueErrorKey(error)));
+        } finally {
+            setQueueMetricsLoading(false);
+        }
+    }, [t]);
+
+    // Recarrega ao abrir a página e quando termina uma avaliação global (evento SSE).
+    useEffect(() => {
+        if (isManager) loadQueueMetrics();
+    }, [isManager, loadQueueMetrics, globalEvaluationTick]);
+
+    // window.open tem de acontecer no próprio clique: openBoardAccess abre a janela antes do pedido.
+    const handleOpenBoard = async () => {
+        setBoardError("");
+        setOpeningBoard(true);
+        try {
+            await openBoardAccess();
+        } catch (error) {
+            setBoardError(t(getQueueErrorKey(error)));
+        } finally {
+            setOpeningBoard(false);
+        }
+    };
+
+    const queueProps = (queue) => ({
+        queue,
+        metrics: queueMetrics?.[queue],
+        loading: queueMetricsLoading && !queueMetrics,
+        error: queueMetricsError,
+        onCancelled: loadQueueMetrics,
+    });
     const [isSyncWithObservatoryModalOpen, setIsSyncWithObservatoryModalOpen] = useState(false);
     const [isUploadCSVModalOpen, setIsUploadCSVModalOpen] = useState(false);
     const [messageModal, setMessageModal] = useState("");
@@ -341,7 +392,9 @@ const Home = () => {
                     handleReset={handleResetAMS}
                     handleCancel={handleDeleteAMS}
                     hasNoButtons={false}
-                />
+                >
+                    {isManager && <QueueMetrics {...queueProps("ams")} />}
+                </CardAvaliation>
                 <CardAvaliation
                     title="AccessMonitor"
                     description="A informação abaixo é gerada em tempo real sempre que um qualquer utilizador solicita uma avaliação em https://accessmonitor.acessibilidade.gov.pt"
@@ -359,7 +412,31 @@ const Home = () => {
                     handleReset={handleResetMyMonitor}
                     handleCancel={handleDeleteMyMonitor}
                     hasNoButtons={false}
-                />
+                >
+                    {isManager && <QueueMetrics {...queueProps("monitor")} />}
+                </CardAvaliation>
+                {isManager && (
+                    <div className="d-flex flex-column p-4 card-avaliation">
+                        <h3 className="mb-3">{t("QUEUES.quarterly_title")}</h3>
+                        <span className="text-start mb-3">{t("QUEUES.quarterly_description")}</span>
+                        <QueueMetrics {...queueProps("quarterly")} />
+                    </div>
+                )}
+                {isManager && (
+                    <div className="d-flex flex-column p-4 card-avaliation">
+                        <h3 className="mb-3">{t("QUEUES.board_title")}</h3>
+                        <p>{t("QUEUES.board_description")}</p>
+                        <div>
+                            <Button
+                                darkTheme={theme}
+                                text={t("QUEUES.board_button")}
+                                onClick={handleOpenBoard}
+                                disabled={openingBoard}
+                            />
+                        </div>
+                        <p role="alert" className="mt-2">{boardError}</p>
+                    </div>
+                )}
             </div>
 
             {/*(canEdit || canCreate) && (
@@ -395,7 +472,7 @@ const Home = () => {
             <Modal
                 title="Informação"
                 isOpen={isSyncWithObservatoryModalOpen}
-                onClose={() => setIsSyncWithObservatoryModalOpen(false)}
+                onRequestClose={() => setIsSyncWithObservatoryModalOpen(false)}
             >
                 <p>{messageModal}</p>
                 <Button onClick={() => setIsSyncWithObservatoryModalOpen(false)} darkTheme={theme} text={"Fechar"} ></Button>
@@ -404,7 +481,7 @@ const Home = () => {
             <Modal
                 title="Carregamento de dados de forma massiva"
                 isOpen={isUploadCSVModalOpen}
-                onClose={() => !isUploadingCSV && setIsUploadCSVModalOpen(false)}
+                onRequestClose={() => !isUploadingCSV && setIsUploadCSVModalOpen(false)}
             >
                 <div className="upload-csv-modal">
                     <p>Carregamento de dados de forma massiva através de ficheiro CSV.</p>

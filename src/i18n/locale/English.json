@@ -678,6 +678,36 @@
     "event_completed": "Report imported: the evaluation of page {{page}} is available.",
     "event_failed": "The report for page {{page}} could not be imported. Reason: {{reason}}"
   },
+  "QUEUES": {
+    "names": {
+      "ams": "AMS",
+      "monitor": "MyMonitor",
+      "quarterly": "quarterly"
+    },
+    "metrics_title": "{{queue}} evaluation queue",
+    "loading": "Loading queue metrics…",
+    "waiting": "Waiting",
+    "active": "Being evaluated",
+    "errors_count": "With errors",
+    "cancel_button": "Cancel {{queue}} queue evaluations",
+    "confirm_title": "Cancel evaluations",
+    "confirm_message": "You are about to cancel the evaluations in the {{queue}} queue. This cannot be undone. Do you want to continue?",
+    "confirm_yes": "Yes, cancel",
+    "confirm_no": "No",
+    "cancelling": "Cancelling…",
+    "cancel_success_one": "{{count}} evaluation was cancelled in the {{queue}} queue.",
+    "cancel_success_other": "{{count}} evaluations were cancelled in the {{queue}} queue.",
+    "quarterly_title": "Quarterly evaluation",
+    "quarterly_description": "Queue of the quarterly evaluations of the websites published in the Observatory.",
+    "board_title": "Queue dashboard (Bull Board)",
+    "board_description": "Opens the queue dashboard in a new window. Access is single use and expires after 30 seconds.",
+    "board_button": "Open queue dashboard",
+    "errors": {
+      "forbidden": "You do not have permission to manage the evaluation queues.",
+      "popup_blocked": "The browser blocked the new window. Allow pop-ups for this site and try again.",
+      "generic": "The request to the evaluation queues could not be completed. Please try again."
+    }
+  },
   "EVALUATIONS": {
     "event_started_by": "Evaluation started by {{actor}}: website {{website}}{{scope}}.",
     "event_started": "Evaluation started: website {{website}}{{scope}}.",

@@ -4,7 +4,7 @@ import { Button } from "@a12e/accessmonitor-ds";
 import { Link } from 'react-router-dom';
 import moment from 'moment';
 import { usePermissions } from '../../context/AuthContext';
-const CardAvaliation = ({ title, description, darkTheme, data, handleReset, handleCancel, hasNoButtons }) => {
+const CardAvaliation = ({ title, description, darkTheme, data, handleReset, handleCancel, hasNoButtons, children }) => {
     const { canEdit, canDelete } = usePermissions();
     return (
         <div className="d-flex flex-column justify-content-between p-4 card-avaliation">
@@ -42,12 +42,15 @@ const CardAvaliation = ({ title, description, darkTheme, data, handleReset, hand
             />
 )}
 </div>
+            {children}
         </div>
     );
 };
 CardAvaliation.propTypes = {
     title: PropTypes.string.isRequired,
     description: PropTypes.string.isRequired,
+    // Conteúdo extra no fim do cartão (por exemplo as métricas da fila, só para MANAGER).
+    children: PropTypes.node,
 };
 
 export default CardAvaliation;
