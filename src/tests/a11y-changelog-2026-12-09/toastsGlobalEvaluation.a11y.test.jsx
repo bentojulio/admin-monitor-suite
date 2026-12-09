@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Toasts from "../../components/Toasts";
 import { handleGlobalEvaluationEvent } from "../../utils/globalEvaluationEvents";
-import { defeito } from "./helpers";
 
 vi.mock("../../hooks/useNotificationStream.js", () => ({ useNotificationStream: () => {} }));
 vi.mock("../../i18n", () => ({ default: { t: (key) => key } }));
@@ -45,7 +44,7 @@ describe("T6 a11y: toasts de avaliação global", () => {
     expect(region()).toBeEmptyDOMElement();
   });
 
-  defeito("2.2.1: o toast não desaparece aos 8 s enquanto o rato está por cima ou o foco está dentro", () => {
+  it("2.2.1: o toast não desaparece aos 8 s enquanto o rato está por cima ou o foco está dentro", () => {
     render(<Toasts />);
     started();
     const close = within(region()).getByRole("button", { name: "Fechar notificação" });
@@ -55,7 +54,7 @@ describe("T6 a11y: toasts de avaliação global", () => {
     expect(region()).toHaveTextContent("GLOBAL_EVALUATION_EVENTS.started");
   });
 
-  defeito("2.4.3: ao fechar um toast com o teclado o foco não fica perdido no body", () => {
+  it("2.4.3: ao fechar um toast com o teclado o foco não fica perdido no body", () => {
     render(
       <>
         <button type="button">antes</button>
