@@ -16,7 +16,8 @@ const QueueMetrics = ({ queue, metrics, loading = false, error = "", onCancelled
   const { theme } = useTheme();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [feedback, setFeedback] = useState({ role: "status", text: "" });
+  // Chave e parâmetros, traduzidos no render (o texto acompanha a mudança de idioma).
+  const [feedback, setFeedback] = useState({ role: "status", key: "", params: undefined });
 
   const queueName = t(`QUEUES.names.${queue}`);
   const headingId = `queue-metrics-${queue}`;
@@ -25,10 +26,10 @@ const QueueMetrics = ({ queue, metrics, loading = false, error = "", onCancelled
     setCancelling(true);
     try {
       const cancelled = await cancelQueueEvaluations(queue);
-      setFeedback({ role: "status", text: t("QUEUES.cancel_success", { count: cancelled, queue: queueName }) });
+      setFeedback({ role: "status", key: "QUEUES.cancel_success", params: { count: cancelled, queue } });
       onCancelled?.(queue, cancelled);
     } catch (err) {
-      setFeedback({ role: "alert", text: t(getQueueErrorKey(err)) });
+      setFeedback({ role: "alert", key: getQueueErrorKey(err), params: undefined });
     } finally {
       setCancelling(false);
       setConfirmOpen(false);
@@ -54,7 +55,11 @@ const QueueMetrics = ({ queue, metrics, loading = false, error = "", onCancelled
         onClick={() => setConfirmOpen(true)}
         disabled={cancelling}
       />
-      <p role={feedback.role} className="mt-2">{feedback.text}</p>
+      <p role={feedback.role} className="mt-2">
+        {feedback.key
+          ? t(feedback.key, feedback.params && { ...feedback.params, queue: t(`QUEUES.names.${feedback.params.queue}`) })
+          : ""}
+      </p>
 
       <Modal
         isOpen={confirmOpen}

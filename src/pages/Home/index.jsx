@@ -122,21 +122,24 @@ const Home = () => {
     const { t } = useTranslation();
     const [queueMetrics, setQueueMetrics] = useState(null);
     const [queueMetricsLoading, setQueueMetricsLoading] = useState(false);
-    const [queueMetricsError, setQueueMetricsError] = useState("");
-    const [boardError, setBoardError] = useState("");
+    // Guardam-se os erros e não as mensagens: a tradução é feita no render, para que
+    // loadQueueMetrics não dependa de `t` (que muda de identidade) e só volte a pedir as
+    // métricas quando muda o nível de manager ou termina uma avaliação global.
+    const [queueMetricsError, setQueueMetricsError] = useState(null);
+    const [boardError, setBoardError] = useState(null);
     const [openingBoard, setOpeningBoard] = useState(false);
 
     const loadQueueMetrics = useCallback(async () => {
         setQueueMetricsLoading(true);
-        setQueueMetricsError("");
+        setQueueMetricsError(null);
         try {
             setQueueMetrics(await getQueueMetrics());
         } catch (error) {
-            setQueueMetricsError(t(getQueueErrorKey(error)));
+            setQueueMetricsError(error);
         } finally {
             setQueueMetricsLoading(false);
         }
-    }, [t]);
+    }, []);
 
     // Recarrega ao abrir a página e quando termina uma avaliação global (evento SSE).
     useEffect(() => {
@@ -145,12 +148,12 @@ const Home = () => {
 
     // window.open tem de acontecer no próprio clique: openBoardAccess abre a janela antes do pedido.
     const handleOpenBoard = async () => {
-        setBoardError("");
+        setBoardError(null);
         setOpeningBoard(true);
         try {
             await openBoardAccess();
         } catch (error) {
-            setBoardError(t(getQueueErrorKey(error)));
+            setBoardError(error);
         } finally {
             setOpeningBoard(false);
         }
@@ -160,7 +163,7 @@ const Home = () => {
         queue,
         metrics: queueMetrics?.[queue],
         loading: queueMetricsLoading && !queueMetrics,
-        error: queueMetricsError,
+        error: queueMetricsError ? t(getQueueErrorKey(queueMetricsError)) : "",
         onCancelled: loadQueueMetrics,
     });
     const [isSyncWithObservatoryModalOpen, setIsSyncWithObservatoryModalOpen] = useState(false);
@@ -434,7 +437,7 @@ const Home = () => {
                                 disabled={openingBoard}
                             />
                         </div>
-                        <p role="alert" className="mt-2">{boardError}</p>
+                        <p role="alert" className="mt-2">{boardError ? t(getQueueErrorKey(boardError)) : ""}</p>
                     </div>
                 )}
             </div>
