@@ -71,7 +71,7 @@ const progressSvg = (live, label) => {
 /**
  * HTML (SVG) for the crawler "Estado" column (column type "DangerousHTML").
  * status: backend status ("PENDING" | "PROCESSING" | "COMPLETED" | "FAILED").
- * live: { status: "running" | "failed" | "stalled", progress, failedReason? } from the crawler events store.
+ * live: { status: "running" | "failed", progress, failedReason? } from the crawler events store.
  */
 export const crawlerStatusHtml = (status, live) => {
   const state = live?.status ?? (status === "PROCESSING" ? "running" : status === "FAILED" ? "failed" : status);
@@ -81,12 +81,6 @@ export const crawlerStatusHtml = (status, live) => {
     return svg(
       `Falhou${reason}`,
       `<circle cx="${CENTER}" cy="${CENTER}" r="${RADIUS}" fill="none" stroke="#c0392b" stroke-width="${STROKE}"/><path d="M10 10l8 8M18 10l-8 8" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>`
-    );
-  }
-  if (state === "stalled") {
-    return svg(
-      "Parado sem progresso",
-      `<circle cx="${CENTER}" cy="${CENTER}" r="${RADIUS}" fill="none" stroke="#b9770e" stroke-width="${STROKE}"/><path d="M11 9v10M17 9v10" stroke="#b9770e" stroke-width="2.5" stroke-linecap="round"/>`
     );
   }
   if (state === "COMPLETED") {

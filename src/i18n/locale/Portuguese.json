@@ -677,8 +677,15 @@
     "started_by": "Crawler iniciado por {{actor}}: sítio web {{website}} ({{url}}).",
     "started": "Crawler iniciado: sítio web {{website}} ({{url}}).",
     "completed": "Crawler concluído: sítio web {{website}} ({{url}}).",
-    "failed": "Crawler falhou: sítio web {{website}} ({{url}}). Motivo: {{reason}}",
-    "stalled": "Crawler parado sem progresso: sítio web {{website}} ({{url}})."
+    "failed": "Crawler falhou: sítio web {{website}} ({{url}}). Motivo: {{reason}}"
+  },
+  "GLOBAL_EVALUATION_EVENTS": {
+    "started": "Avaliação global iniciada.",
+    "finished": "Avaliação global terminada."
+  },
+  "EVALUATION_UPLOADS": {
+    "event_completed": "Relatório importado: a avaliação da página {{page}} está disponível.",
+    "event_failed": "Não foi possível importar o relatório da página {{page}}. Motivo: {{reason}}"
   },
   "EVALUATIONS": {
     "event_started_by": "Avaliação iniciada por {{actor}}: sítio web {{website}}{{scope}}.",

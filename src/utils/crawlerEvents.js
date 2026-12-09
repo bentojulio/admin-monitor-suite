@@ -6,11 +6,12 @@ import { toPercent } from "./evaluationEvents";
 /**
  * Estado em tempo real dos crawlers, alimentado pelos eventos SSE `crawler:*`.
  *
- * - `crawlers`: crawlerId -> { status: "running" | "failed" | "stalled", progress: number | null,
+ * - `crawlers`: crawlerId -> { status: "running" | "failed", progress: number | null,
  *   websiteId, baseUrl, failedReason? }
- * - `changeTick`: sobe quando um crawler termina, falha ou fica parado, para a lista voltar a pedir os dados.
+ * - `changeTick`: sobe quando um crawler termina ou falha, para a lista voltar a pedir os dados.
  *
- * `crawler:drained` (fila vazia) não traz dados e é ignorado.
+ * `crawler:drained` (fila vazia) não traz dados e é ignorado. `crawler:stalled` deixou de ser
+ * emitido (changelog API v2 de 2026-12-09) e também é ignorado.
  */
 
 let state = { crawlers: new Map(), changeTick: 0 };
@@ -56,12 +57,6 @@ export const handleCrawlerEvent = (payload) => {
       title: "",
       message: i18n.t("CRAWLER_EVENTS.failed", { ...base, reason: payload.failedReason || "-" }),
     });
-    return;
-  }
-
-  if (name === "crawler:stalled") {
-    updateCrawler(crawlerId, { status: "stalled", progress: null, websiteId, baseUrl }, true);
-    notify({ type: "warning", title: "", message: i18n.t("CRAWLER_EVENTS.stalled", base) });
     return;
   }
 

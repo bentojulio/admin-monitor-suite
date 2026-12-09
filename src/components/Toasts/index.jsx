@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useNotificationStream } from "../../hooks/useNotificationStream.js";
 import { handleEvaluationEvent, subscribeEvaluationNotifications } from "../../utils/evaluationEvents.js";
 import { handleCrawlerEvent, subscribeCrawlerNotifications } from "../../utils/crawlerEvents.js";
+import {
+  handleGlobalEvaluationEvent,
+  subscribeGlobalEvaluationNotifications,
+} from "../../utils/globalEvaluationEvents.js";
+import { handleUploadEvent, subscribeUploadNotifications } from "../../utils/evaluationUploadEvents.js";
 
 const AUTO_CLOSE_MS = 8000;
 const MAX_TOASTS = 5;
@@ -34,12 +39,18 @@ const Toasts = () => {
 
   useEffect(() => subscribeCrawlerNotifications(show), [show]);
 
+  useEffect(() => subscribeGlobalEvaluationNotifications(show), [show]);
+
+  useEffect(() => subscribeUploadNotifications(show), [show]);
+
   useNotificationStream(
     useCallback((notification) => {
-      // Only evaluation and crawler events produce notifications;
-      // any other stream message is ignored.
+      // Only evaluation, crawler, global evaluation and evaluation upload events
+      // produce notifications; any other stream message is ignored.
       if (notification.evaluationEvent) handleEvaluationEvent(notification.evaluationEvent);
       else if (notification.crawlerEvent) handleCrawlerEvent(notification.crawlerEvent);
+      else if (notification.globalEvaluationEvent) handleGlobalEvaluationEvent(notification.globalEvaluationEvent);
+      else if (notification.uploadEvent) handleUploadEvent(notification.uploadEvent);
     }, [])
   );
 

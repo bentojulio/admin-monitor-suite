@@ -668,8 +668,15 @@
     "started_by": "Crawler started by {{actor}}: website {{website}} ({{url}}).",
     "started": "Crawler started: website {{website}} ({{url}}).",
     "completed": "Crawler completed: website {{website}} ({{url}}).",
-    "failed": "Crawler failed: website {{website}} ({{url}}). Reason: {{reason}}",
-    "stalled": "Crawler stalled with no progress: website {{website}} ({{url}})."
+    "failed": "Crawler failed: website {{website}} ({{url}}). Reason: {{reason}}"
+  },
+  "GLOBAL_EVALUATION_EVENTS": {
+    "started": "Global evaluation started.",
+    "finished": "Global evaluation finished."
+  },
+  "EVALUATION_UPLOADS": {
+    "event_completed": "Report imported: the evaluation of page {{page}} is available.",
+    "event_failed": "The report for page {{page}} could not be imported. Reason: {{reason}}"
   },
   "EVALUATIONS": {
     "event_started_by": "Evaluation started by {{actor}}: website {{website}}{{scope}}.",

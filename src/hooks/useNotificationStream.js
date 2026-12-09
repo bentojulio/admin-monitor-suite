@@ -13,8 +13,24 @@ const resolveStreamUrl = () => {
 
 const seenEvents = new Set();
 
-// Converts one SSE data payload into { type, title, message }.
-const parseNotification = (event, data) => {
+// Prefixos dos eventos de domínio e a chave com que cada um é entregue ao handler.
+// `evaluation-upload:` e `global-evaluation:` não começam por `evaluation:`, por isso têm entrada própria.
+const DOMAIN_EVENTS = [
+  ["evaluation-upload:", "uploadEvent"],
+  ["global-evaluation:", "globalEvaluationEvent"],
+  ["evaluation:", "evaluationEvent"],
+  ["crawler:", "crawlerEvent"],
+];
+
+const domainKeyOf = (eventName) =>
+  typeof eventName === "string" ? DOMAIN_EVENTS.find(([prefix]) => eventName.startsWith(prefix))?.[1] ?? null : null;
+
+/**
+ * Converts one SSE data payload into either a domain event
+ * ({ evaluationEvent } | { crawlerEvent } | { globalEvaluationEvent } | { uploadEvent }),
+ * { ignore: true } for a repeated event, or a generic { type, title, message }.
+ */
+export const parseNotification = (event, data) => {
   let parsed = null;
   try {
     parsed = JSON.parse(data);
@@ -26,16 +42,15 @@ const parseNotification = (event, data) => {
     // Os dados do evento estão em `payload`; aceita-se também o formato sem envelope.
     const inner = parsed.payload && typeof parsed.payload === "object" ? parsed.payload : parsed;
     const eventName = inner.event || parsed.event || event;
-    const isDomainEvent =
-      typeof eventName === "string" && (eventName.startsWith("evaluation:") || eventName.startsWith("crawler:"));
-    if (isDomainEvent) {
+    const domainKey = domainKeyOf(eventName);
+    if (domainKey) {
       // O mesmo evento chega uma vez por visibilidade (PRIVATE e AMS): ignora a repetição.
-      const key = `${eventName}|${parsed.timestamp ?? ""}|${inner.pageId ?? inner.crawlerId ?? inner.evaluation?.id ?? ""}`;
+      const subject = inner.uploadId ?? inner.pageId ?? inner.crawlerId ?? inner.evaluation?.id ?? "";
+      const key = `${eventName}|${parsed.timestamp ?? ""}|${subject}`;
       if (seenEvents.has(key)) return { ignore: true };
       seenEvents.add(key);
       if (seenEvents.size > 200) seenEvents.delete(seenEvents.values().next().value);
-      const eventData = { ...inner, event: eventName };
-      return eventName.startsWith("evaluation:") ? { evaluationEvent: eventData } : { crawlerEvent: eventData };
+      return { [domainKey]: { ...inner, event: eventName } };
     }
     return {
       type: parsed.type || parsed.level || parsed.status || event || "info",
