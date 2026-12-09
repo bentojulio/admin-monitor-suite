@@ -10,11 +10,12 @@ import QueueMetrics from "../../components/QueueMetrics";
 import { Modal } from "../../components/Modal";
 import { api } from "../../config/api";
 import { cancelQueueEvaluations, getQueueMetrics } from "../../services/queues";
-import { headingLevels, headingSkips } from "./helpers";
+import { defeito, headingLevels, headingSkips } from "./helpers";
 import "../../index.css";
 
 vi.mock("../../config/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
-vi.mock("../../context/ThemeContext", () => ({ useTheme: () => ({ theme: "light" }) }));
+let theme = "light";
+vi.mock("../../context/ThemeContext", () => ({ useTheme: () => ({ theme }) }));
 vi.mock("../../i18n", () => ({ default: { t: (key) => key } }));
 vi.mock("../../context/AuthContext", () => ({
   useAuth: () => ({ authorizationLevel: "manager" }),
@@ -52,7 +53,39 @@ const openDialog = async () => {
   return dialog;
 };
 
+// Contraste WCAG entre duas cores hex (#rrggbb).
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+// Converte "rgb(r, g, b)", "#rgb"/"#rrggbb" ou "var(--token)" (resolvido nas regras :root
+// carregadas, o jsdom não resolve var()) para #rrggbb.
+const toHex = (value) => {
+  let v = String(value).trim();
+  const token = v.match(/^var\((--[\w-]+)\)$/);
+  if (token) {
+    const decl = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule.selectorText === ":root")
+      .map((rule) => rule.style.getPropertyValue(token[1]).trim())
+      .filter(Boolean);
+    v = decl.at(-1);
+  }
+  const rgb = v.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+  if (rgb) return `#${rgb.slice(1).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+  if (/^#[0-9a-f]{3}$/i.test(v)) return `#${[...v.slice(1)].map((c) => c + c).join("")}`;
+  return v.toLowerCase();
+};
+
 beforeEach(() => {
+  theme = "light";
   vi.mocked(api.get).mockReset().mockResolvedValue({ data: { data: overview } });
   vi.mocked(getQueueMetrics).mockReset().mockResolvedValue(metrics);
   vi.mocked(cancelQueueEvaluations).mockReset();
@@ -121,11 +154,34 @@ describe("T7 a11y: diálogo de confirmação (2.1.2, 2.4.3, 4.1.2)", () => {
     const panel = screen.getByRole("dialog").firstChild;
     const text = screen.getByText(/Vai cancelar/);
     const title = screen.getByRole("heading", { name: "Cancelar avaliações" });
-    // Hoje: fundo inline #fff e `.dark-theme p, h2 { color: white !important }` = 1:1.
-    expect(getComputedStyle(panel).backgroundColor).toBe("rgb(255, 255, 255)");
-    expect(getComputedStyle(text).color).not.toBe("rgb(255, 255, 255)");
-    expect(getComputedStyle(title).color).not.toBe("rgb(255, 255, 255)");
+    // Antes: fundo inline #fff e `.dark-theme p, h2 { color: white !important }` = 1:1.
+    // O texto passou para var(--ama-color-text-gray): mede-se o rácio com o valor do token.
+    const background = toHex(getComputedStyle(panel).backgroundColor);
+    expect(background).toBe("#ffffff");
+    [text, title].forEach((node) => {
+      const color = toHex(getComputedStyle(node).color);
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+      expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+    });
   });
+
+  defeito(
+    "tema escuro: os botões dentro do painel claro do diálogo não usam a variante escura do DS",
+    async () => {
+      // Com o painel claro, a variante escura do Button do DS dá, sobre #FFFFFF:
+      // hover com texto #B6DCF6 sobre fundo transparente 1,44:1 (1.4.3) e foco com borda
+      // #F9CE41 a 1,51:1 do painel e 1,04:1 do fundo #B6DCF6 do botão (1.4.11, 2.4.7).
+      // O foco inicial do diálogo cai precisamente no botão "Não" (primário).
+      theme = "dark";
+      render(
+        <div className="dark-theme">
+          <QueueMetrics queue="ams" metrics={metrics.ams} onCancelled={vi.fn()} />
+        </div>
+      );
+      const dialog = await openDialog();
+      expect(dialog.querySelectorAll(".ama.btn.dark")).toHaveLength(0);
+    }
+  );
 });
 
 describe("T7 a11y: Home com nível MANAGER", () => {
@@ -146,23 +202,46 @@ describe("T7 a11y: Home com nível MANAGER", () => {
     expect(screen.getAllByRole("region", { name: "QUEUES.metrics_title" })).toHaveLength(3);
   });
 
-  it("o erro do Bull Board vai para um role=alert que já existe vazio", async () => {
+  it("o erro do Bull Board vai para um role=alert que já existia vazio, e só para um", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderHome();
     await screen.findAllByText(/QUEUES.waiting: 5/);
-    const alerts = screen.getAllByRole("alert");
-    const boardAlert = alerts.find((a) => a.textContent === "");
+    const alertsBefore = screen.getAllByRole("alert");
+    alertsBefore.forEach((a) => expect(a).toBeEmptyDOMElement());
     fireEvent.click(screen.getByRole("button", { name: "QUEUES.board_button" }));
-    await waitFor(() => expect(boardAlert).toHaveTextContent("QUEUES.errors.popup_blocked"));
+    await waitFor(() =>
+      expect(screen.getAllByRole("alert").filter((a) => a.textContent === "QUEUES.errors.popup_blocked")).toHaveLength(1)
+    );
+    const boardAlert = screen.getAllByRole("alert").find((a) => a.textContent === "QUEUES.errors.popup_blocked");
+    expect(alertsBefore).toContain(boardAlert);
     open.mockRestore();
   });
 
-  it("o botão do Bull Board avisa no nome ou na descrição que abre uma janela nova", async () => {
+  it("o botão do Bull Board é descrito pelo texto que avisa da janela nova (pt e en)", async () => {
     renderHome();
     await screen.findAllByText(/QUEUES.waiting: 5/);
     const button = screen.getByRole("button", { name: "QUEUES.board_button" });
-    const text = `${button.textContent} ${button.getAttribute("aria-describedby") ? "descrito" : ""}`;
-    expect(text).toMatch(/janela|window|descrito/i);
+    expect(button).toHaveAccessibleDescription("QUEUES.board_description");
+    const pt = (await import("../../i18n/locale/Portuguese.json")).default;
+    const en = (await import("../../i18n/locale/English.json")).default;
+    expect(pt.QUEUES.board_description).toMatch(/janela nova/i);
+    expect(en.QUEUES.board_description).toMatch(/new window/i);
+  });
+
+  it("a secção 'Avaliações' é uma região com h2 e contém os cartões h3 e as filas", async () => {
+    renderHome();
+    await screen.findAllByText(/QUEUES.waiting: 5/);
+    const section = screen.getByRole("region", { name: "HOME_PAGE.evaluations_title" });
+    const h2 = screen.getByRole("heading", { level: 2, name: "HOME_PAGE.evaluations_title" });
+    expect(section.firstElementChild).toBe(h2);
+    const cards = ["AdminMonitorSuite (AMS)", "AccessMonitor", "MyMonitor", "QUEUES.quarterly_title", "QUEUES.board_title"];
+    cards.forEach((name) =>
+      expect(section.contains(screen.getByRole("heading", { level: 3, name }))).toBe(true)
+    );
+    // Nenhum h3 da página fica fora de uma secção com h2 próprio
+    expect(headingLevels(section).filter((l) => l === 2)).toEqual([2]);
+    // Ordem de leitura = ordem visual (sem `order`/`flex-direction: column-reverse`)
+    [...section.children].forEach((child) => expect(getComputedStyle(child).order || "0").toBe("0"));
   });
 
   it("um erro nas métricas é anunciado uma vez e não três (uma por fila)", async () => {
