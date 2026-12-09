@@ -685,7 +685,43 @@
   },
   "EVALUATION_UPLOADS": {
     "event_completed": "Relatório importado: a avaliação da página {{page}} está disponível.",
-    "event_failed": "Não foi possível importar o relatório da página {{page}}. Motivo: {{reason}}"
+    "event_failed": "Não foi possível importar o relatório da página {{page}}. Motivo: {{reason}}",
+    "title": "Importar relatórios da extensão",
+    "description": "Envie os relatórios em JSON gerados pela extensão do AccessMonitor para esta página. Cada ficheiro dá origem a uma avaliação depois de processado.",
+    "file_label": "Ficheiros de relatório (.json)",
+    "file_hint": "Pode escolher vários ficheiros .json, com o máximo de 15 MB cada.",
+    "send_button": "Enviar relatórios",
+    "sending_button": "A enviar…",
+    "sending_one": "A enviar {{count}} relatório…",
+    "sending_other": "A enviar {{count}} relatórios…",
+    "sent_one": "{{count}} relatório enviado. O processamento continua em segundo plano.",
+    "sent_other": "{{count}} relatórios enviados. O processamento continua em segundo plano.",
+    "live_completed": "Um relatório foi processado e a lista de avaliações foi atualizada.",
+    "live_failed": "Um relatório não foi processado. Motivo: {{reason}}",
+    "list_title": "Relatórios enviados",
+    "list_caption": "Últimos relatórios enviados para esta página, mais recentes primeiro",
+    "list_loading": "A carregar os relatórios enviados…",
+    "list_empty": "Ainda não foram enviados relatórios para esta página.",
+    "col_date": "Data de envio",
+    "col_status": "Estado",
+    "col_message": "Mensagem",
+    "col_evaluation": "Avaliação",
+    "status": {
+      "PENDING": "Pendente",
+      "PROCESSING": "Em processamento",
+      "COMPLETED": "Concluído",
+      "FAILED": "Falhou"
+    },
+    "errors": {
+      "no_file": "Escolha pelo menos um ficheiro .json.",
+      "not_json": "o ficheiro tem de ser .json.",
+      "empty": "o ficheiro está vazio.",
+      "too_large": "o ficheiro tem mais de 15 MB.",
+      "rejected": "O relatório foi recusado pelo servidor.",
+      "forbidden": "Não tem permissão para enviar relatórios para esta página.",
+      "storage": "O envio do ficheiro para o armazenamento falhou. Tente novamente.",
+      "generic": "Não foi possível enviar o relatório. Tente novamente."
+    }
   },
   "QUEUES": {
     "names": {

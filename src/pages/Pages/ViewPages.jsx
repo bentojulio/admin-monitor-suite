@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import qs from "qs";
 import { Button, Breadcrumb, SortingTable } from "@a12e/accessmonitor-ds";
 import "./style.users.css";
@@ -10,6 +10,8 @@ import { api } from "../../config/api";
 import moment from "moment";
 import { getEffectiveNavigationContext } from "../../utils/navigation";
 import { calculateTotalElements } from "../../utils/utils";
+import { usePermissions } from "../../context/AuthContext";
+import EvaluationUploads from "./components/EvaluationUploads";
 const ViewPages = () => {
   const { theme } = useTheme();
   const location = useLocation();
@@ -18,6 +20,9 @@ const ViewPages = () => {
   const [checkboxesSelected, setCheckboxesSelected] = useState([])
   const { pageUrl } = useParams();
   const navigate = useNavigate();
+  const { canEdit } = usePermissions();
+  // { id, websiteId } da página aberta, para o upload de relatórios (T4).
+  const [pageInfo, setPageInfo] = useState(null);
   useEffect(() => {
     const currentPath = location.pathname;
     const lastPath = localStorage.getItem('currentPath');
@@ -74,16 +79,10 @@ const ViewPages = () => {
       ]);
     }
 
-    const fetchData = async () => {
-      const pagesQuery = qs.stringify({ filters: { searchTerm: pageUrl } });
-      const pagesResponse = await api.get(`/pages?${pagesQuery}`);
-      const page = pagesResponse.data.data.find(item => item.url === pageUrl) ?? pagesResponse.data.data[0];
-      if (!page) {
-        setData([]);
-        return;
-      }
-      const websiteId = page.websiteId ?? page.website?.id;
+  }, [location.pathname]);
 
+  const loadEvaluations = useCallback(async (page) => {
+      const websiteId = page.websiteId;
       const evaluationsQuery = qs.stringify(
         { contexts: ["MONITOR", "AMS"], sorts: { createdAt: "DESC" } },
         { arrayFormat: "brackets" }
@@ -108,9 +107,24 @@ const ViewPages = () => {
           state: "Relatório",
         };
       }));
+  }, []);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const pagesQuery = qs.stringify({ filters: { searchTerm: pageUrl } });
+      const pagesResponse = await api.get(`/pages?${pagesQuery}`);
+      const page = pagesResponse.data.data.find(item => item.url === pageUrl) ?? pagesResponse.data.data[0];
+      if (!page) {
+        setPageInfo(null);
+        setData([]);
+        return;
+      }
+      const info = { id: page.id, websiteId: page.websiteId ?? page.website?.id };
+      setPageInfo(info);
+      await loadEvaluations(info);
     };
     fetchData();
-  }, [pageUrl]);
+  }, [pageUrl, loadEvaluations]);
   return (
     <div>
       <Breadcrumb data={breadcrumbs} />
@@ -133,6 +147,14 @@ const ViewPages = () => {
           checkedItems={checkboxesSelected}
         />
       </div>
+
+      {canEdit && pageInfo?.id != null && pageInfo?.websiteId != null && (
+        <EvaluationUploads
+          websiteId={pageInfo.websiteId}
+          pageId={pageInfo.id}
+          onCompleted={() => loadEvaluations(pageInfo)}
+        />
+      )}
 
       <div className="mt-5 bg-white">
         <h2>Exportação de dados</h2>

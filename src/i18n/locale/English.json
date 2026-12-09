@@ -676,7 +676,43 @@
   },
   "EVALUATION_UPLOADS": {
     "event_completed": "Report imported: the evaluation of page {{page}} is available.",
-    "event_failed": "The report for page {{page}} could not be imported. Reason: {{reason}}"
+    "event_failed": "The report for page {{page}} could not be imported. Reason: {{reason}}",
+    "title": "Import extension reports",
+    "description": "Send the JSON reports produced by the AccessMonitor extension for this page. Each file becomes an evaluation once it is processed.",
+    "file_label": "Report files (.json)",
+    "file_hint": "You can choose several .json files, up to 15 MB each.",
+    "send_button": "Send reports",
+    "sending_button": "Sending…",
+    "sending_one": "Sending {{count}} report…",
+    "sending_other": "Sending {{count}} reports…",
+    "sent_one": "{{count}} report sent. Processing continues in the background.",
+    "sent_other": "{{count}} reports sent. Processing continues in the background.",
+    "live_completed": "A report was processed and the evaluation list was updated.",
+    "live_failed": "A report could not be processed. Reason: {{reason}}",
+    "list_title": "Sent reports",
+    "list_caption": "Latest reports sent for this page, most recent first",
+    "list_loading": "Loading sent reports…",
+    "list_empty": "No reports have been sent for this page yet.",
+    "col_date": "Sent on",
+    "col_status": "Status",
+    "col_message": "Message",
+    "col_evaluation": "Evaluation",
+    "status": {
+      "PENDING": "Pending",
+      "PROCESSING": "Processing",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed"
+    },
+    "errors": {
+      "no_file": "Choose at least one .json file.",
+      "not_json": "the file must be .json.",
+      "empty": "the file is empty.",
+      "too_large": "the file is larger than 15 MB.",
+      "rejected": "The report was rejected by the server.",
+      "forbidden": "You do not have permission to send reports for this page.",
+      "storage": "Uploading the file to storage failed. Please try again.",
+      "generic": "The report could not be sent. Please try again."
+    }
   },
   "QUEUES": {
     "names": {
