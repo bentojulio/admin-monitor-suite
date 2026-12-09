@@ -48,7 +48,7 @@ describe("T2/T3 a11y: nome da equipa na edição", () => {
     expect(screen.queryByText(/não pode ser alterado/)).toBeNull();
   });
 
-  defeito("o label visível 'Nome da equipa' está associado ao campo (for/id)", async () => {
+  it("o label visível 'Nome da equipa' está associado ao campo (for/id)", async () => {
     renderEdit();
     await waitFor(() => expect(nameField()).toHaveValue("Equipa A"));
     // Hoje o Input do DS recebe id undefined: <label> sem for e o nome vem só do placeholder.
@@ -74,7 +74,7 @@ describe("T2/T3 a11y: nome da equipa na edição", () => {
     expect(nameField()).toHaveAccessibleDescription("O nome não pode exceder 200 caracteres");
   });
 
-  defeito("o erro desaparece quando o nome volta a ser válido (validação ao escrever)", async () => {
+  it("o erro desaparece quando o nome volta a ser válido (validação ao escrever)", async () => {
     renderEdit();
     await waitFor(() => expect(nameField()).toHaveValue("Equipa A"));
     fireEvent.change(nameField(), { target: { value: "x".repeat(201) } });

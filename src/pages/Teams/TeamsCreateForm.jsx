@@ -211,6 +211,7 @@ const TeamsCreateForm = () => {
       <form className="bg-white" onSubmit={handleSubmit(onSubmit)}>
         <div className="w-50 d-flex flex-column gap-3">
           <Input
+            id="teamName"
             label="Nome da equipa"
             name="teamName"
             type="text"
@@ -221,7 +222,7 @@ const TeamsCreateForm = () => {
               required: <div dangerouslySetInnerHTML={{ __html: t("MISC.required_field") }} />,
               maxLength: { value: 200, message: "O nome não pode exceder 200 caracteres" },
             })}
-            onChange={(e) => setValue("teamName", e.target.value)}
+            onChange={(e) => setValue("teamName", e.target.value, { shouldValidate: true })}
             error={errors.teamName?.message}
             autoComplete="off"
           />
