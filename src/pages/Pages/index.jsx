@@ -8,7 +8,7 @@ import ContentListPages from "./components/ContentListPage";
 import { Breadcrumb, Button } from "@a12e/accessmonitor-ds";
 import { useTranslation } from "react-i18next";
 import { api } from "../../config/api";
-import { deletePages, getDeletePagesErrorKey, getObservatoryFeedback, isPageInObservatory, togglePagesObservatory } from "../../services/pages";
+import { deleteSelectedPages, getDeleteSelectedPagesFeedback, getObservatoryFeedback, isPageInObservatory, togglePagesObservatory } from "../../services/pages";
 import { Modal } from "../../components/Modal";
 import { useTheme } from '../../context/ThemeContext';
 import { setWebsiteNavigationContext } from "../../utils/navigation";
@@ -138,14 +138,15 @@ const PageList = () => {
 
   const confirmDeletePages = async () => {
     if (!canDelete) return;
-    const pagesId = checkboxesSelected.map(item => item.id);
-    try {
-      await deletePages(pagesId);
-      setFeedbackMessage(t("PAGES_PAGE.DELETE.success", { count: pagesId.length }));
+    // A lista mistura sítios web: um DELETE /pages/website/:websiteId por sítio.
+    const result = await deleteSelectedPages(
+      checkboxesSelected.map(item => ({ id: item.id, websiteId: item.WebsiteId }))
+    );
+    const { key, params } = getDeleteSelectedPagesFeedback(result);
+    setFeedbackMessage(t(key, params));
+    if (result.deleted > 0) {
       setCheckboxesSelected([]);
       await fetchData(currentPage, itemsPerPage, search);
-    } catch (error) {
-      setFeedbackMessage(t(getDeletePagesErrorKey(error)));
     }
     setShowConfirmModal(false);
     setShowFeedbackModal(true);

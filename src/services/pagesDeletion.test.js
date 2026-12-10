@@ -35,7 +35,12 @@ function installFakeBackend(pagesByWebsite, fail = () => null) {
       const data = ids.slice((page - 1) * limit, page * limit).map((id) => ({ id, url: `https://x/${id}` }));
       return { status: 200, data: { data, pagination: { totalItems: ids.length } }, headers: {}, config };
     }
-    if (config.method === "delete" && path === "/pages") {
+    const deleteMatch = config.method === "delete" && path.match(/^\/pages\/website\/(\d+)$/);
+    if (deleteMatch) {
+      // DELETE /pages/website/:websiteId: todas as páginas do corpo têm de ser desse sítio web.
+      const websiteId = Number(deleteMatch[1]);
+      const pageIds = JSON.parse(config.data).pageIds;
+      if (!pageIds.every((id) => Math.floor(id / 10000) === websiteId)) throw httpError(400);
       return { status: 200, data: "", headers: {}, config };
     }
     throw httpError(404);

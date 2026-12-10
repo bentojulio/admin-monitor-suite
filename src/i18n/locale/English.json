@@ -585,7 +585,8 @@
       "success_one": "Page deleted successfully.",
       "success_other": "{{count}} pages deleted successfully.",
       "error": "The pages could not be deleted. Please try again.",
-      "forbidden": "You do not have permission to delete these pages."
+      "forbidden": "You do not have permission to delete these pages.",
+      "partial": "{{deleted}} pages deleted; {{failed}} could not be deleted. Please try again."
     },
     "ADD": {
       "title": "Create a new page",

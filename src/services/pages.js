@@ -17,24 +17,71 @@ export const normalizePageIds = (ids = []) => {
 };
 
 /**
- * DELETE /pages com body { "pageIds": [<ids>] }.
+ * DELETE /v2/pages/website/:websiteId com body { "pageIds": [<ids>] } (changelog API v2 de 2026-12-09).
+ * Todas as páginas têm de pertencer ao sítio web indicado na rota.
  * O axios só envia body num DELETE quando passado em `config.data`.
  */
-export const deletePages = (ids) => {
+export const deletePages = (websiteId, ids) => {
+  const id = Number(websiteId);
   const pageIds = normalizePageIds(ids);
+  if (!Number.isInteger(id) || id <= 0) {
+    return Promise.reject(new Error("deletePages: invalid website id"));
+  }
   if (pageIds.length === 0) {
     return Promise.reject(new Error("deletePages: no valid page ids"));
   }
-  return api.delete("/pages", { data: { pageIds } });
+  return api.delete(`/pages/website/${id}`, { data: { pageIds } });
 };
 
 /**
- * Converte o erro de um pedido de remoção na chave i18n a mostrarn.
+ * Apaga páginas selecionadas numa lista que pode misturar sítios web (lista global de páginas).
+ * Agrupa as linhas { id, websiteId } por sítio web e faz um DELETE por grupo.
+ * Nunca rejeita por falha parcial. Devolve { deleted, failed, errors }, em que deleted e failed
+ * contam páginas; linhas sem websiteId válido contam como falhadas.
+ */
+export const deleteSelectedPages = async (rows = []) => {
+  const groups = new Map();
+  let failed = 0;
+  for (const row of rows) {
+    const websiteId = Number(row?.websiteId);
+    const [pageId] = normalizePageIds([row?.id]);
+    if (!pageId) continue;
+    if (!Number.isInteger(websiteId) || websiteId <= 0) {
+      failed += 1;
+      continue;
+    }
+    if (!groups.has(websiteId)) groups.set(websiteId, new Set());
+    groups.get(websiteId).add(pageId);
+  }
+  const entries = [...groups.entries()];
+  const results = await Promise.allSettled(entries.map(([websiteId, ids]) => deletePages(websiteId, [...ids])));
+  let deleted = 0;
+  const errors = [];
+  results.forEach((result, index) => {
+    const count = entries[index][1].size;
+    if (result.status === "fulfilled") deleted += count;
+    else {
+      failed += count;
+      errors.push(result.reason);
+    }
+  });
+  return { deleted, failed, errors };
+};
+
+/**
+ * Converte o erro de um pedido de remoção na chave i18n a mostrar.
  */
 export const getDeletePagesErrorKey = (error) => {
   const status = error?.response?.status;
   if (status === 403) return "PAGES_PAGE.DELETE.forbidden";
   return "PAGES_PAGE.DELETE.error";
+};
+
+/** Mensagem para o resultado de deleteSelectedPages: { key, params }. */
+export const getDeleteSelectedPagesFeedback = ({ deleted = 0, failed = 0, errors = [] } = {}) => {
+  if (failed === 0) return { key: "PAGES_PAGE.DELETE.success", params: { count: deleted } };
+  if (deleted === 0) return { key: getDeletePagesErrorKey(errors[0]), params: {} };
+  return { key: "PAGES_PAGE.DELETE.partial", params: { deleted, failed } };
 };
 
 /**
@@ -117,7 +164,7 @@ export const listPages = ({ page = 1, limit = 100, filters, sorts } = {}) => {
   return api.get(`/pages?${qs.stringify(query)}`);
 };
 
-/** DELETE /pages aceita qualquer número de ids; os pedidos vão em blocos para não ficarem enormes. */
+/** DELETE /pages/website/:websiteId aceita qualquer número de ids; os pedidos vão em blocos para não ficarem enormes. */
 export const PAGES_DELETE_CHUNK_SIZE = 100;
 /** Sítios web tratados em simultâneo por deletePagesOfWebsites. */
 export const PAGES_DELETE_CONCURRENCY = 4;
@@ -133,7 +180,7 @@ export const listAllPageIdsOfWebsite = async (websiteId) => {
 
 /**
  * Elimina todas as páginas dos sítios web indicados (substitui o antigo pedido em lote por sítio web, que já não existe na v2).
- * Para cada sítio web lê os ids com GET /pages?filters[websiteId]= e chama DELETE /pages { pageIds } em blocos
+ * Para cada sítio web lê os ids com GET /pages?filters[websiteId]= e chama DELETE /pages/website/:websiteId { pageIds } em blocos
  * de PAGES_DELETE_CHUNK_SIZE. O servidor retira o contexto AMS; a página só desaparece de vez se não estiver
  * noutro contexto (MyMonitor, StudyMonitor).
  *
@@ -148,7 +195,7 @@ export const deletePagesOfWebsites = async (websiteIds, { concurrency = PAGES_DE
   const { succeeded, failed } = await settleWithConcurrency(ids, concurrency, async (websiteId) => {
     const pageIds = await listAllPageIdsOfWebsite(websiteId);
     for (const block of chunk(pageIds, PAGES_DELETE_CHUNK_SIZE)) {
-      await deletePages(block);
+      await deletePages(websiteId, block);
       pagesRemoved += block.length;
     }
     return pageIds.length;

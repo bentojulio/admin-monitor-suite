@@ -593,7 +593,8 @@
       "success_one": "Página apagada com sucesso.",
       "success_other": "{{count}} páginas apagadas com sucesso.",
       "error": "Não foi possível apagar as páginas. Tente novamente.",
-      "forbidden": "Não tem permissão para apagar estas páginas."
+      "forbidden": "Não tem permissão para apagar estas páginas.",
+      "partial": "{{deleted}} páginas apagadas; não foi possível apagar {{failed}}. Tente novamente."
     },
     "ADD": {
       "title": "Criar nova página",

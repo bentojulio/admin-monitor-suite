@@ -575,7 +575,7 @@ const ViewWebSitesComponent = () => {
     const pagesId = checkboxesSelected.map(item => item.id);
     
     try {
-      await deletePages(pagesId);
+      await deletePages(id, pagesId);
       setFeedbackMessage(t("PAGES_PAGE.DELETE.success", { count: pagesId.length }));
       setCheckboxesSelected([]);
       await fetchWebsitesPages(currentPage, itemsPerPage, search);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { api, getApiPath } from "../config/api";
-import { createPages, deletePages, getDeletePagesErrorKey, getObservatoryFeedback, isPageInObservatory, normalizePageIds, togglePagesObservatory } from "./pages";
+import { createPages, deletePages, deleteSelectedPages, getDeletePagesErrorKey, getDeleteSelectedPagesFeedback, getObservatoryFeedback, isPageInObservatory, normalizePageIds, togglePagesObservatory } from "./pages";
 
 describe("services/pages", () => {
   let originalAdapter;
@@ -20,31 +20,74 @@ describe("services/pages", () => {
     api.defaults.adapter = originalAdapter;
   });
 
-  it("envia DELETE /pages com o body { pageIds } para uma página", async () => {
-    await deletePages([2331]);
+  it("envia DELETE /pages/website/:websiteId com o body { pageIds } para uma página", async () => {
+    await deletePages(12, [2331]);
 
     expect(requests).toHaveLength(1);
     const [config] = requests;
     expect(config.method).toBe("delete");
-    expect(config.url).toBe("/pages");
+    expect(config.url).toBe("/pages/website/12");
     // A versão vem do .env (VITE_API_VERSION); por omissão é /v2.
     expect(config.baseURL.endsWith(getApiPath())).toBe(true);
     expect(JSON.parse(config.data)).toEqual({ pageIds: [2331] });
   });
 
   it("envia um único pedido com todos os ids selecionados, convertidos para número", async () => {
-    await deletePages(["2331", 15, 15, "abc", null]);
+    await deletePages("12", ["2331", 15, 15, "abc", null]);
 
     expect(requests).toHaveLength(1);
     expect(requests[0].method).toBe("delete");
-    expect(requests[0].url).toBe("/pages");
+    expect(requests[0].url).toBe("/pages/website/12");
     expect(JSON.parse(requests[0].data)).toEqual({ pageIds: [2331, 15] });
   });
 
-  it("não faz pedido quando não há ids válidos", async () => {
-    await expect(deletePages([])).rejects.toThrow();
-    await expect(deletePages(["x"])).rejects.toThrow();
+  it("não faz pedido sem sítio web válido ou sem ids válidos", async () => {
+    await expect(deletePages(12, [])).rejects.toThrow();
+    await expect(deletePages(12, ["x"])).rejects.toThrow();
+    await expect(deletePages(undefined, [1])).rejects.toThrow();
+    await expect(deletePages("abc", [1])).rejects.toThrow();
     expect(requests).toHaveLength(0);
+  });
+
+  it("apaga uma seleção que mistura sítios web com um DELETE por sítio web", async () => {
+    const result = await deleteSelectedPages([
+      { id: 1, websiteId: 10 },
+      { id: 2, websiteId: "10" },
+      { id: 3, websiteId: 20 },
+      { id: 3, websiteId: 20 },
+    ]);
+
+    expect(result).toEqual({ deleted: 3, failed: 0, errors: [] });
+    const sent = requests.map((r) => [r.method, r.url, JSON.parse(r.data).pageIds]);
+    expect(sent).toEqual([
+      ["delete", "/pages/website/10", [1, 2]],
+      ["delete", "/pages/website/20", [3]],
+    ]);
+    expect(getDeleteSelectedPagesFeedback(result)).toEqual({ key: "PAGES_PAGE.DELETE.success", params: { count: 3 } });
+  });
+
+  it("conta as páginas de um sítio web que falhou e as linhas sem websiteId", async () => {
+    api.defaults.adapter = async (config) => {
+      requests.push(config);
+      if (config.url === "/pages/website/20") {
+        const error = new Error("forbidden");
+        error.response = { status: 403 };
+        throw error;
+      }
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    };
+
+    const partial = await deleteSelectedPages([
+      { id: 1, websiteId: 10 },
+      { id: 2, websiteId: 20 },
+      { id: 3 },
+    ]);
+    expect(partial.deleted).toBe(1);
+    expect(partial.failed).toBe(2);
+    expect(getDeleteSelectedPagesFeedback(partial)).toEqual({ key: "PAGES_PAGE.DELETE.partial", params: { deleted: 1, failed: 2 } });
+
+    const none = await deleteSelectedPages([{ id: 2, websiteId: 20 }]);
+    expect(getDeleteSelectedPagesFeedback(none)).toEqual({ key: "PAGES_PAGE.DELETE.forbidden", params: {} });
   });
 
   it("cria páginas com POST /pages/website/:websiteId/page e o corpo { pagesUrl } sem websiteId", async () => {
